@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Inverter Flow — UF-04-R3 Browser Preview</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      background: #10151b;
+      color: #eef3f7;
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    select,
+    button {
+      background: #1c242e;
+      color: #eef3f7;
+      border: 1px solid #2e3b4a;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    #stage {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+      align-items: flex-start;
+    }
+
+    .capture-box {
+      display: inline-flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 8px;
+      background: #10151b;
+    }
+
+    .compare-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .compare-tag {
+      font-size: 12px;
+      color: #9cb2c4;
+      font-weight: 700;
+    }
+
+    .mobile-wrap {
+      width: 320px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="toolbar" id="toolbar">
+    <label>Scenario:
+      <select id="scenarioSelect"></select>
+    </label>
+    <label>
+      <input type="checkbox" id="centerlineToggle" />
+      show_flow_centerline
+    </label>
+    <label>
+      Chevron Width:
+      <input type="range" id="widthSlider" min="0.40" max="1.00" step="0.05" value="0.60" />
+      <span id="widthValue">60%</span>
+    </label>
+    <button type="button" data-width="1.00">100%</button>
+    <button type="button" data-width="0.80">80%</button>
+    <button type="button" data-width="0.70">70%</button>
+    <button type="button" data-width="0.60">60% (default)</button>
+    <span id="moreInfoLog" style="font-size:12px;color:#8ce2f7;"></span>
+  </div>
+  <div id="stage"></div>
+
+  <script type="module">
+    import '../dist/universal-inverter-flow.js';
+    import { PREVIEW_SCENARIOS, buildAdapterStates } from './scenarios.mjs';
+
+    const params = new URLSearchParams(location.search);
+    const fixedScenario = params.get('scenario');
+    const fixedPopup = params.get('popup');
+    const headless = params.get('headless') === '1';
+
+    window.__moreInfoEvents = [];
+    document.addEventListener('hass-more-info', (ev) => {
+      const eid = ev.detail?.entityId;
+      window.__moreInfoEvents.push(eid);
+      const log = document.getElementById('moreInfoLog');
+      if (log) log.textContent = `Simulated HA more-info: ${eid}`;
+    });
+
+    if (headless) {
+      document.getElementById('toolbar').style.display = 'none';
+      document.body.style.padding = '12px';
+    }
+
+    const stage = document.getElementById('stage');
+    const select = document.getElementById('scenarioSelect');
+    const toggle = document.getElementById('centerlineToggle');
+    const widthSlider = document.getElementById('widthSlider');
+    const widthValue = document.getElementById('widthValue');
+
+    const EXTRA_SCENARIOS = {
+      r3a_01_width_compare_low_power: 'R3A Compare: Widths (Low Power ~120W)',
+      r3a_02_width_compare_medium_power: 'R3A Compare: Widths (Medium Power ~900W)',
+      r3a_03_width_compare_high_power: 'R3A Compare: Widths (High Power ~2200W)',
+    };
+
+    for (const [key, item] of Object.entries(PREVIEW_SCENARIOS)) {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = item.label;
+      select.appendChild(opt);
+    }
+    for (const [key, label] of Object.entries(EXTRA_SCENARIOS)) {
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = label;
+      select.appendChild(opt);
+    }
+
+    function createCard(config, hass, widthCss) {
+      const card = document.createElement('universal-inverter-flow');
+      if (widthCss) {
+        card.style.width = widthCss;
+        card.style.maxWidth = widthCss;
+      } else {
+        card.style.width = '420px';
+      }
+      card.setConfig(structuredClone(config));
+      card.hass = structuredClone(hass);
+      return card;
+    }
+
+    window.__renderPreviewMode = function renderPreviewMode(modeKey, forceCenterline, forceWidthScale) {
+      stage.innerHTML = '';
+      const activeWidth = typeof forceWidthScale === 'number' ? forceWidthScale : Number(widthSlider.value);
+
+      if (
+        modeKey === 'r3a_01_width_compare_low_power' ||
+        modeKey === 'r3a_02_width_compare_medium_power' ||
+        modeKey === 'r3a_03_width_compare_high_power'
+      ) {
+        const box = document.createElement('div');
+        box.className = 'capture-box';
+        const hassData =
+          modeKey === 'r3a_01_width_compare_low_power'
+            ? buildAdapterStates({ pvPower: '140', batPower: '-120', batSoc: '64', gridDir: 'import', gridFlowPower: '130', gridImp: '130', homePower: '110' })
+            : modeKey === 'r3a_02_width_compare_medium_power'
+              ? buildAdapterStates({ pvPower: '1420', batPower: '-900', batSoc: '64', gridDir: 'idle', gridFlowPower: '0', homePower: '485' })
+              : buildAdapterStates({ pvPower: '3150', batPower: '2200', batSoc: '42', gridDir: 'export', gridFlowPower: '2100', gridExp: '2100', homePower: '2950' });
+
+        const widths = [
+          { scale: 1.0, label: '100% width (R3 baseline)' },
+          { scale: 0.8, label: '80% width' },
+          { scale: 0.7, label: '70% width' },
+          { scale: 0.6, label: '60% width (approved default)' },
+        ];
+        for (const w of widths) {
+          const col = document.createElement('div');
+          col.className = 'compare-col';
+          const tag = document.createElement('div');
+          tag.className = 'compare-tag';
+          tag.textContent = w.label;
+          col.append(
+            tag,
+            createCard(
+              {
+                type: 'custom:universal-inverter-flow',
+                mode: 'adapter',
+                adapter_instance: 'uf_anenji_main',
+                appearance: {
+                  show_flow_centerline: typeof forceCenterline === 'boolean' ? forceCenterline : false,
+                  chevron_width_scale: w.scale,
+                },
+              },
+              hassData,
+            ),
+          );
+          box.appendChild(col);
+        }
+        stage.appendChild(box);
+        return;
+      }
+
+      if (modeKey === '08_centerline_off_vs_on') {
+        const box = document.createElement('div');
+        box.className = 'capture-box';
+        const base = PREVIEW_SCENARIOS['04_grid_export'];
+        const colOff = document.createElement('div');
+        colOff.className = 'compare-col';
+        colOff.innerHTML = '<div class="compare-tag">show_flow_centerline: false (default)</div>';
+        colOff.appendChild(createCard({ ...base.config, appearance: { show_flow_centerline: false, chevron_width_scale: activeWidth } }, base.hass));
+
+        const colOn = document.createElement('div');
+        colOn.className = 'compare-col';
+        colOn.innerHTML = '<div class="compare-tag">show_flow_centerline: true (restored)</div>';
+        colOn.appendChild(createCard({ ...base.config, appearance: { show_flow_centerline: true, chevron_width_scale: activeWidth } }, base.hass));
+
+        box.append(colOff, colOn);
+        stage.appendChild(box);
+        return;
+      }
+
+      if (modeKey === '09_two_independent_instances') {
+        const box = document.createElement('div');
+        box.className = 'capture-box';
+
+        const cardA = createCard(
+          { type: 'custom:universal-inverter-flow', mode: 'adapter', adapter_instance: 'uf_anenji_main', appearance: { show_flow_centerline: false } },
+          buildAdapterStates({ pvPower: '1850', batPower: '-1200', batSoc: '72', gridDir: 'idle', homePower: '610' }),
+        );
+
+        const manualHass = {
+          states: {
+            'sensor.m_pv': { entity_id: 'sensor.m_pv', state: '250', attributes: { unit_of_measurement: 'W' } },
+            'sensor.m_pv_v': { entity_id: 'sensor.m_pv_v', state: '142.0', attributes: { unit_of_measurement: 'V' } },
+            'sensor.m_soc': { entity_id: 'sensor.m_soc', state: '12', attributes: { unit_of_measurement: '%' } },
+            'sensor.m_bat': { entity_id: 'sensor.m_bat', state: '2400', attributes: { unit_of_measurement: 'W' } },
+            'sensor.m_bat_v': { entity_id: 'sensor.m_bat_v', state: '49.2', attributes: { unit_of_measurement: 'V' } },
+            'sensor.m_grid_imp': { entity_id: 'sensor.m_grid_imp', state: '980', attributes: { unit_of_measurement: 'W' } },
+            'sensor.m_grid_exp': { entity_id: 'sensor.m_grid_exp', state: '0', attributes: { unit_of_measurement: 'W' } },
+            'sensor.m_grid_v': { entity_id: 'sensor.m_grid_v', state: '240.0', attributes: { unit_of_measurement: 'V' } },
+            'sensor.m_home': { entity_id: 'sensor.m_home', state: '3200', attributes: { unit_of_measurement: 'W' } },
+            'switch.m_ats': { entity_id: 'switch.m_ats', state: 'on', attributes: {} },
+          },
+          locale: { language: 'en' },
+        };
+        const cardB = createCard(
+          {
+            type: 'custom:universal-inverter-flow',
+            mode: 'manual',
+            solar: { power_entity: 'sensor.m_pv', voltage_entity: 'sensor.m_pv_v' },
+            battery: { soc_entity: 'sensor.m_soc', power_mode: 'signed_positive_discharge', power_entity: 'sensor.m_bat', voltage_entity: 'sensor.m_bat_v' },
+            grid: { power_mode: 'split_import_export', import_power_entity: 'sensor.m_grid_imp', export_power_entity: 'sensor.m_grid_exp', confirmation_mode: 'none', voltage_entity: 'sensor.m_grid_v' },
+            home: { power_entity: 'sensor.m_home', voltage_entity: 'sensor.m_grid_v' },
+            inverter: { supply_mode_type: 'binary_switch', supply_entity: 'switch.m_ats' },
+            appearance: { show_flow_centerline: true },
+          },
+          manualHass,
+        );
+
+        box.append(cardA, cardB);
+        stage.appendChild(box);
+        return;
+      }
+
+      if (modeKey === '10_mobile_sized_card') {
+        const box = document.createElement('div');
+        box.className = 'capture-box';
+        const base = PREVIEW_SCENARIOS['01_pv_bat_charging_grid_idle_home'];
+        box.appendChild(createCard(base.config, base.hass, '320px'));
+        stage.appendChild(box);
+        return;
+      }
+
+      const item = PREVIEW_SCENARIOS[modeKey] ?? PREVIEW_SCENARIOS['01_pv_bat_charging_grid_idle_home'];
+      const cfg = structuredClone(item.config);
+      cfg.appearance = {
+        ...(cfg.appearance ?? {}),
+        ...(typeof forceCenterline === 'boolean' ? { show_flow_centerline: forceCenterline } : {}),
+        chevron_width_scale: activeWidth,
+      };
+      const box = document.createElement('div');
+      box.className = 'capture-box';
+      box.appendChild(createCard(cfg, item.hass));
+      stage.appendChild(box);
+    };
+
+    const initialKey = fixedScenario || '01_pv_bat_charging_grid_idle_home';
+    if (PREVIEW_SCENARIOS[initialKey] || EXTRA_SCENARIOS[initialKey]) {
+      select.value = initialKey;
+    }
+    window.__renderPreviewMode(initialKey);
+
+    if (fixedPopup) {
+      customElements.whenDefined('universal-inverter-flow').then(async () => {
+        const card = document.querySelector('universal-inverter-flow');
+        if (!card) return;
+        await card.updateComplete;
+        const hit = card.shadowRoot.querySelector(`[data-hit-target="${fixedPopup}"]`);
+        hit?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+    }
+
+    const applyInteractiveControls = () => {
+      const w = Number(widthSlider.value);
+      widthValue.textContent = `${Math.round(w * 100)}%`;
+      window.__renderPreviewMode(select.value, toggle.checked, w);
+    };
+
+    select.addEventListener('change', applyInteractiveControls);
+    toggle.addEventListener('change', applyInteractiveControls);
+    widthSlider.addEventListener('input', applyInteractiveControls);
+    for (const btn of document.querySelectorAll('button[data-width]')) {
+      btn.addEventListener('click', () => {
+        widthSlider.value = btn.dataset.width;
+        applyInteractiveControls();
+      });
+    }
+  </script>
+</body>
+
+</html>

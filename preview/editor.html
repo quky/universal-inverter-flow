@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Inverter Flow — UF-04-R5 Visual Editor Preview</title>
+  <style>
+    :root {
+      --primary-color: #58a6ff;
+      --card-background-color: #161b22;
+      --secondary-background-color: #1f2630;
+      --primary-text-color: #e6edf3;
+      --secondary-text-color: #9ba7b4;
+      --divider-color: rgba(255, 255, 255, 0.14);
+      --error-color: #f85149;
+      --warning-color: #d29922;
+      --success-color: #3fb950;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 18px;
+      background: #0d1117;
+      color: var(--primary-text-color);
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 16px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--card-background-color);
+      border: 1px solid var(--divider-color);
+    }
+
+    .toolbar label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--secondary-text-color);
+    }
+
+    .toolbar select,
+    .toolbar button,
+    .toolbar input[type='range'] {
+      background: var(--secondary-background-color);
+      color: var(--primary-text-color);
+      border: 1px solid var(--divider-color);
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 12.5px;
+    }
+
+    .toolbar button {
+      cursor: pointer;
+    }
+
+    .mock-pill {
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: rgba(210, 153, 34, 0.16);
+      color: #f0c36d;
+      border: 1px solid rgba(210, 153, 34, 0.45);
+    }
+
+    .workbench {
+      display: grid;
+      grid-template-columns: minmax(320px, 600px) minmax(300px, 460px);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      border-radius: 12px;
+      background: #12171f;
+      border: 1px solid var(--divider-color);
+      padding: 12px;
+    }
+
+    .panel-title {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--secondary-text-color);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .editor-host-wrap {
+      width: 100%;
+    }
+
+    .editor-host-wrap.mobile-frame {
+      width: 345px;
+      max-width: 100%;
+    }
+
+    .preview-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .config-dump {
+      margin: 0;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--divider-color);
+      background: #0b0f14;
+      color: #c9d1d9;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.45;
+      max-height: 290px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .config-textarea {
+      width: 100%;
+      min-height: 130px;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--divider-color);
+      background: #0b0f14;
+      color: #e6edf3;
+      font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+      font-size: 11.5px;
+      resize: vertical;
+    }
+
+    .row-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--secondary-text-color);
+    }
+
+    @media (max-width: 920px) {
+      .workbench {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="toolbar" id="toolbar">
+    <label>
+      Preset
+      <select id="presetSelect">
+        <option value="adapter_complete">Adapter Mode (Auto Discovery)</option>
+        <option value="manual_balanced">Manual Mapping (Complete)</option>
+        <option value="manual_double_confirm">Validation: Double Confirmation + Unavailable</option>
+        <option value="progressive_draft">Progressive Draft (Unselected Sign + Warnings)</option>
+        <option value="manual_spanish">Spanish Locale (Manual)</option>
+        <option value="unknown_keys">Unknown YAML Keys Preservation</option>
+      </select>
+    </label>
+
+    <label>
+      Section
+      <select id="sectionSelect">
+        <option value="general">General</option>
+        <option value="solar">Solar</option>
+        <option value="battery">Battery</option>
+        <option value="grid">Grid</option>
+        <option value="home">Home</option>
+        <option value="inverter">Inverter</option>
+        <option value="appearance">Appearance</option>
+        <option value="advanced">Advanced</option>
+      </select>
+    </label>
+
+    <label>
+      <input type="checkbox" id="mobileToggle" />
+      375px Mobile Frame
+    </label>
+
+    <label>
+      <input type="checkbox" id="mockHaSelectorToggle" />
+      <span class="mock-pill">Preview Mock Only: Register mock &lt;ha-selector&gt;</span>
+    </label>
+
+    <label>
+      Sim Battery Power (W)
+      <input type="range" id="batSimRange" min="-1800" max="1800" step="50" value="-450" />
+      <span id="batSimVal">-450 W</span>
+    </label>
+
+    <label>
+      Sim Grid Power (W)
+      <input type="range" id="gridSimRange" min="-1800" max="1800" step="20" value="420" />
+      <span id="gridSimVal">420 W</span>
+    </label>
+  </div>
+
+  <div class="workbench" id="workbench">
+    <section class="panel" id="editorPanel">
+      <h2 class="panel-title">Visual Configuration Editor</h2>
+      <div class="editor-host-wrap" id="editorHostWrap"></div>
+    </section>
+
+    <section class="panel" id="previewPanel">
+      <h2 class="panel-title">Live Card Preview & Config Round-Trip</h2>
+      <div class="preview-stack">
+        <div id="cardHostWrap"></div>
+        <div class="row-actions">
+          <span>Emitted <code>config-changed</code> count: <strong id="emitCount">0</strong></span>
+          <span>Live Hass updates: <strong id="hassTickCount">0</strong></span>
+        </div>
+        <pre class="config-dump" id="configOutput" aria-label="Normalized emitted JSON config"></pre>
+        <textarea class="config-textarea" id="configInput"
+          aria-label="Edit raw JSON config to test round-trip"></textarea>
+        <div class="row-actions">
+          <span>Paste/edit JSON above and apply round-trip</span>
+          <button type="button" id="applyJsonBtn">Apply Config</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    import '../dist/universal-inverter-flow.js';
+    import { buildAdapterStates } from './scenarios.mjs';
+
+    const params = new URLSearchParams(window.location.search);
+
+    function createPreviewHass(batteryPowerW = -450, gridPowerW = 420) {
+      const base = buildAdapterStates({
+        pvPower: '2150',
+        pvVolt: '318.2',
+        batPower: '-680',
+        batVolt: '53.2',
+        batSoc: '76',
+        gridDir: 'idle',
+        gridFlowPower: '0',
+        homePower: '1420',
+      });
+
+      const extraStates = {
+        'sensor.custom_solar_total': { entity_id: 'sensor.custom_solar_total', state: '2150', attributes: { unit_of_measurement: 'W', device_class: 'power', friendly_name: 'Roof Solar Total' } },
+        'sensor.custom_pv_voltage': { entity_id: 'sensor.custom_pv_voltage', state: '318.2', attributes: { unit_of_measurement: 'V', device_class: 'voltage', friendly_name: 'PV Array Voltage' } },
+        'sensor.custom_mppt1_power': { entity_id: 'sensor.custom_mppt1_power', state: '1280', attributes: { unit_of_measurement: 'W', friendly_name: 'MPPT 1 Power' } },
+        'sensor.custom_mppt1_voltage': { entity_id: 'sensor.custom_mppt1_voltage', state: '318.2', attributes: { unit_of_measurement: 'V', friendly_name: 'MPPT 1 Voltage' } },
+        'sensor.custom_mppt1_current': { entity_id: 'sensor.custom_mppt1_current', state: '4.0', attributes: { unit_of_measurement: 'A', friendly_name: 'MPPT 1 Current' } },
+        'sensor.custom_mppt2_power': { entity_id: 'sensor.custom_mppt2_power', state: '870', attributes: { unit_of_measurement: 'W', friendly_name: 'MPPT 2 Power' } },
+        'sensor.custom_mppt2_voltage': { entity_id: 'sensor.custom_mppt2_voltage', state: '295.4', attributes: { unit_of_measurement: 'V', friendly_name: 'MPPT 2 Voltage' } },
+        'sensor.custom_mppt2_current': { entity_id: 'sensor.custom_mppt2_current', state: '2.9', attributes: { unit_of_measurement: 'A', friendly_name: 'MPPT 2 Current' } },
+        'sensor.custom_battery_soc': { entity_id: 'sensor.custom_battery_soc', state: '74', attributes: { unit_of_measurement: '%', device_class: 'battery', friendly_name: 'House Battery SOC' } },
+        'sensor.custom_battery_power': { entity_id: 'sensor.custom_battery_power', state: String(batteryPowerW), attributes: { unit_of_measurement: 'W', device_class: 'power', friendly_name: 'Battery Pack Power' } },
+        'sensor.custom_battery_voltage': { entity_id: 'sensor.custom_battery_voltage', state: '52.9', attributes: { unit_of_measurement: 'V', friendly_name: 'Battery Pack Voltage' } },
+        'sensor.custom_battery_current': { entity_id: 'sensor.custom_battery_current', state: String((-batteryPowerW / 52.9).toFixed(1)), attributes: { unit_of_measurement: 'A', friendly_name: 'Battery Pack Current' } },
+        'sensor.custom_battery_temp': { entity_id: 'sensor.custom_battery_temp', state: '28.5', attributes: { unit_of_measurement: '°C', friendly_name: 'Battery Pack Temp' } },
+        'sensor.custom_grid_net_power': { entity_id: 'sensor.custom_grid_net_power', state: String(gridPowerW), attributes: { unit_of_measurement: 'W', device_class: 'power', friendly_name: 'Utility Meter Net Power' } },
+        'sensor.custom_grid_voltage': { entity_id: 'sensor.custom_grid_voltage', state: '231.0', attributes: { unit_of_measurement: 'V', friendly_name: 'Utility Voltage' } },
+        'sensor.custom_home_load': { entity_id: 'sensor.custom_home_load', state: '2120', attributes: { unit_of_measurement: 'W', friendly_name: 'House Subpanel Consumption' } },
+        'sensor.custom_home_va': { entity_id: 'sensor.custom_home_va', state: '2210', attributes: { unit_of_measurement: 'VA', friendly_name: 'House Apparent Power' } },
+        'sensor.custom_inverter_status': { entity_id: 'sensor.custom_inverter_status', state: 'Online', attributes: { friendly_name: 'Inverter Operating Status' } },
+        'sensor.custom_supply_mode': { entity_id: 'sensor.custom_supply_mode', state: 'Solar Priority', attributes: { friendly_name: 'Inverter Supply Mode' } },
+        'binary_sensor.custom_inverter_alarm': { entity_id: 'binary_sensor.custom_inverter_alarm', state: 'off', attributes: { friendly_name: 'Inverter Fault Active' } },
+        'sensor.custom_inverter_temp': { entity_id: 'sensor.custom_inverter_temp', state: '42.4', attributes: { unit_of_measurement: '°C', friendly_name: 'Inverter Stage Temp' } },
+        'sensor.custom_unavailable_meter': { entity_id: 'sensor.custom_unavailable_meter', state: 'unavailable', attributes: { friendly_name: 'Unavailable Bench Sensor' } },
+        'sensor.bare_load_sensor': { entity_id: 'sensor.bare_load_sensor', state: '510', attributes: { friendly_name: 'Bare Sensor (No Device Class / Unit)' } },
+      };
+
+      return {
+        states: { ...base.states, ...extraStates },
+        locale: { language: 'en' },
+      };
+    }
+
+    const PRESETS = {
+      adapter_complete: {
+        type: 'custom:universal-inverter-flow',
+        mode: 'adapter',
+        adapter_instance: 'uf_anenji_main',
+        title: 'Main Inverter Flow',
+        language: 'auto',
+        appearance: {
+          chevron_width_scale: 0.6,
+          show_flow_centerline: false,
+          popup_mode: 'builtin',
+          max_power_w: 3200,
+          throughput_max_w: 6000,
+          idle_threshold_w: 25,
+        },
+      },
+      manual_balanced: {
+        type: 'custom:universal-inverter-flow',
+        mode: 'manual',
+        title: 'Custom Hybrid Inverter',
+        language: 'en',
+        solar: {
+          power_entity: 'sensor.custom_solar_total',
+          voltage_entity: 'sensor.custom_pv_voltage',
+          voltage_strategy: 'max_active_mppt',
+          mppt1_power_entity: 'sensor.custom_mppt1_power',
+          mppt1_voltage_entity: 'sensor.custom_mppt1_voltage',
+          mppt1_current_entity: 'sensor.custom_mppt1_current',
+          mppt2_power_entity: 'sensor.custom_mppt2_power',
+          mppt2_voltage_entity: 'sensor.custom_mppt2_voltage',
+          mppt2_current_entity: 'sensor.custom_mppt2_current',
+        },
+        battery: {
+          soc_entity: 'sensor.custom_battery_soc',
+          power_mode: 'signed_positive_discharge',
+          power_entity: 'sensor.custom_battery_power',
+          voltage_entity: 'sensor.custom_battery_voltage',
+          current_entity: 'sensor.custom_battery_current',
+          temp_entity: 'sensor.custom_battery_temp',
+        },
+        grid: {
+          power_mode: 'signed_positive_import',
+          confirmation_mode: 'frontend_hysteresis',
+          power_entity: 'sensor.custom_grid_net_power',
+          voltage_entity: 'sensor.custom_grid_voltage',
+          topology: 'split_phase',
+          ac_voltage_reference: 'l_n',
+          export_supported: true,
+        },
+        home: {
+          power_entity: 'sensor.custom_home_load',
+          apparent_power_entity: 'sensor.custom_home_va',
+        },
+        inverter: {
+          supply_mode_type: 'enum_sensor',
+          supply_entity: 'sensor.custom_supply_mode',
+          status_entity: 'sensor.custom_inverter_status',
+          alarm_active_entity: 'binary_sensor.custom_inverter_alarm',
+          inverter_temp_entity: 'sensor.custom_inverter_temp',
+        },
+        appearance: {
+          chevron_width_scale: 0.6,
+          show_flow_centerline: false,
+          popup_mode: 'builtin',
+          max_power_w: 3200,
+          throughput_max_w: 6000,
+          idle_threshold_w: 25,
+        },
+      },
+      manual_double_confirm: {
+        type: 'custom:universal-inverter-flow',
+        mode: 'manual',
+        solar: { power_entity: 'sensor.custom_unavailable_meter' },
+        battery: { soc_entity: 'sensor.custom_battery_soc', power_mode: 'signed_positive_discharge', power_entity: 'sensor.custom_battery_power' },
+        grid: {
+          power_mode: 'backend_confirmed',
+          confirmation_mode: 'frontend_hysteresis',
+          direction_entity: 'sensor.uf_anenji_main_grid_flow_direction',
+          power_entity: 'sensor.uf_anenji_main_grid_flow_power',
+        },
+      },
+      manual_spanish: {
+        type: 'custom:universal-inverter-flow',
+        mode: 'manual',
+        language: 'es',
+        title: 'Flujo Solar Residencial',
+        solar: { power_entity: 'sensor.custom_solar_total', voltage_entity: 'sensor.custom_pv_voltage' },
+        battery: { soc_entity: 'sensor.custom_battery_soc', power_mode: 'signed_positive_discharge', power_entity: 'sensor.custom_battery_power' },
+        grid: { power_mode: 'signed_positive_import', confirmation_mode: 'frontend_hysteresis', power_entity: 'sensor.custom_grid_net_power' },
+        home: { power_entity: 'sensor.custom_home_load' },
+        appearance: { chevron_width_scale: 0.6, show_flow_centerline: false, popup_mode: 'builtin' },
+      },
+      progressive_draft: {
+        type: 'custom:universal-inverter-flow',
+        mode: 'manual',
+        title: 'Progressive Setup Draft',
+      },
+      unknown_keys: {
+        type: 'custom:universal-inverter-flow',
+        mode: 'adapter',
+        adapter_instance: 'uf_anenji_main',
+        card_mod: { style: 'ha-card { box-shadow: none; }' },
+        custom_dashboard_tag: 'workshop-wallpanel',
+        appearance: { chevron_width_scale: 0.6, show_flow_centerline: false, popup_mode: 'builtin' },
+      },
+    };
+
+    const CardClass = customElements.get('universal-inverter-flow');
+    const editorEl = CardClass.getConfigElement();
+    const cardEl = document.createElement('universal-inverter-flow');
+
+    document.getElementById('editorHostWrap').appendChild(editorEl);
+    document.getElementById('cardHostWrap').appendChild(cardEl);
+
+    let emitCount = 0;
+    let hassTickCount = 0;
+    let simBatW = -450;
+    let simGridW = 420;
+    let currentHass = createPreviewHass(simBatW, simGridW);
+    let currentConfig = structuredClone(PRESETS.adapter_complete);
+
+    const emitCountEl = document.getElementById('emitCount');
+    const hassTickCountEl = document.getElementById('hassTickCount');
+    const configOutputEl = document.getElementById('configOutput');
+    const configInputEl = document.getElementById('configInput');
+
+    function syncViews(cfg) {
+      currentConfig = structuredClone(cfg);
+      configOutputEl.textContent = JSON.stringify(currentConfig, null, 2);
+      configInputEl.value = JSON.stringify(currentConfig, null, 2);
+      cardEl.setConfig(currentConfig);
+      cardEl.hass = currentHass;
+    }
+
+    editorEl.hass = currentHass;
+    editorEl.setConfig(currentConfig);
+    syncViews(currentConfig);
+
+    editorEl.addEventListener('config-changed', (ev) => {
+      emitCount += 1;
+      emitCountEl.textContent = String(emitCount);
+      syncViews(ev.detail.config);
+    });
+
+    const presetSelect = document.getElementById('presetSelect');
+    const sectionSelect = document.getElementById('sectionSelect');
+    const mobileToggle = document.getElementById('mobileToggle');
+    const mockHaToggle = document.getElementById('mockHaSelectorToggle');
+    const batSimRange = document.getElementById('batSimRange');
+    const batSimVal = document.getElementById('batSimVal');
+    const gridSimRange = document.getElementById('gridSimRange');
+    const gridSimVal = document.getElementById('gridSimVal');
+
+    presetSelect.addEventListener('change', () => {
+      const preset = structuredClone(PRESETS[presetSelect.value] ?? PRESETS.adapter_complete);
+      editorEl.setConfig(preset);
+      syncViews(preset);
+    });
+
+    sectionSelect.addEventListener('change', () => {
+      editorEl.expandSection(sectionSelect.value);
+    });
+
+    mobileToggle.addEventListener('change', () => {
+      document.getElementById('editorHostWrap').classList.toggle('mobile-frame', mobileToggle.checked);
+    });
+
+    mockHaToggle.addEventListener('change', () => {
+      if (mockHaToggle.checked && !customElements.get('ha-selector')) {
+        // Preview-only mock mimicking HA's <ha-selector> property/event contract for local verification.
+        customElements.define('ha-selector', class extends HTMLElement {
+          set hass(v) { this._hass = v; this._render(); }
+          set selector(v) { this._selector = v; this._render(); }
+          set value(v) { this._value = v ?? ''; this._render(); }
+          set label(v) { this._label = v ?? ''; this._render(); }
+          connectedCallback() { this._render(); }
+          _render() {
+            if (!this.isConnected) return;
+            const domains = Array.isArray(this._selector?.entity?.domain)
+              ? this._selector.entity.domain
+              : this._selector?.entity?.domain
+                ? [this._selector.entity.domain]
+                : ['sensor'];
+            const keys = Object.keys(this._hass?.states ?? {}).filter((k) => domains.some((d) => k.startsWith(`${d}.`)));
+            this.innerHTML = `<div style="display:flex;flex-direction:column;gap:4px;"><span style="font-size:11px;color:#f0c36d;">[Preview Mock ha-selector] ${this._label ?? ''}</span><select style="width:100%;padding:6px;border-radius:6px;background:#1c242e;color:#e6edf3;border:1px solid #d29922;"><option value="">(none)</option>${keys.map((eid) => `<option value="${eid}" ${eid === this._value ? 'selected' : ''}>${eid}</option>`).join('')}</select></div>`;
+            const sel = this.querySelector('select');
+            sel?.addEventListener('change', () => {
+              this.dispatchEvent(new CustomEvent('value-changed', { detail: { value: sel.value || undefined }, bubbles: true, composed: true }));
+            });
+          }
+        });
+      }
+      editorEl.disconnectedCallback();
+      editorEl.connectedCallback();
+      editorEl.requestUpdate();
+    });
+
+    batSimRange.addEventListener('input', () => {
+      simBatW = Number(batSimRange.value);
+      batSimVal.textContent = `${simBatW} W`;
+      hassTickCount += 1;
+      hassTickCountEl.textContent = String(hassTickCount);
+      currentHass = createPreviewHass(simBatW, simGridW);
+      editorEl.hass = currentHass;
+      cardEl.hass = currentHass;
+    });
+
+    gridSimRange.addEventListener('input', () => {
+      simGridW = Number(gridSimRange.value);
+      gridSimVal.textContent = `${simGridW} W`;
+      hassTickCount += 1;
+      hassTickCountEl.textContent = String(hassTickCount);
+      currentHass = createPreviewHass(simBatW, simGridW);
+      editorEl.hass = currentHass;
+      cardEl.hass = currentHass;
+    });
+
+    document.getElementById('applyJsonBtn').addEventListener('click', () => {
+      const parsed = JSON.parse(configInputEl.value);
+      editorEl.setConfig(parsed);
+      syncViews(parsed);
+    });
+
+    // Expose headless query helpers for verify-editor.mjs & verify-r6a.mjs
+    window.__uifEditorHarness = {
+      applyPreset(name) {
+        presetSelect.value = name;
+        const preset = structuredClone(PRESETS[name]);
+        editorEl.setConfig(preset);
+        syncViews(preset);
+      },
+      expandSection(sectionId) {
+        sectionSelect.value = sectionId;
+        editorEl.expandSection(sectionId);
+      },
+      setMobile(enabled) {
+        mobileToggle.checked = enabled;
+        document.getElementById('editorHostWrap').classList.toggle('mobile-frame', enabled);
+      },
+      setConfig(cfg) {
+        const cloned = structuredClone(cfg);
+        editorEl.setConfig(cloned);
+        syncViews(cloned);
+      },
+      setGridPowerW(value) {
+        simGridW = typeof value === 'number' ? value : Number(value);
+        if (Number.isFinite(simGridW)) {
+          gridSimRange.value = String(simGridW);
+          gridSimVal.textContent = `${simGridW} W`;
+        } else {
+          gridSimVal.textContent = String(value);
+        }
+        hassTickCount += 1;
+        hassTickCountEl.textContent = String(hassTickCount);
+        currentHass = createPreviewHass(simBatW, simGridW);
+        if (!Number.isFinite(Number(value))) {
+          currentHass.states['sensor.custom_grid_net_power'].state = String(value);
+        }
+        editorEl.hass = currentHass;
+        cardEl.hass = currentHass;
+      },
+      getStats() {
+        return { emitCount, hassTickCount, config: currentConfig };
+      },
+    };
+
+    if (params.get('preset') && PRESETS[params.get('preset')]) {
+      window.__uifEditorHarness.applyPreset(params.get('preset'));
+    }
+    if (params.get('section')) {
+      window.__uifEditorHarness.expandSection(params.get('section'));
+    }
+    if (params.get('mobile') === '1') {
+      window.__uifEditorHarness.setMobile(true);
+    }
+  </script>
+</body>
+
+</html>

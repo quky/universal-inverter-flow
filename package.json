@@ -1,0 +1,37 @@
+{
+  "name": "universal-inverter-flow",
+  "version": "0.1.0-alpha.1",
+  "description": "Standalone Home Assistant Lovelace card for universal solar, battery, grid, and home energy flow monitoring.",
+  "private": true,
+  "type": "module",
+  "main": "dist/universal-inverter-flow.js",
+  "module": "dist/universal-inverter-flow.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "node tests/browser/verify-svg-alignment-and-screenshots.mjs",
+    "test:popups": "node tests/browser/verify-popups.mjs",
+    "test:editor": "node tests/browser/verify-editor.mjs",
+    "test:r6": "node tests/browser/verify-r6.mjs",
+    "test:r6a": "node tests/browser/verify-r6a.mjs",
+    "test:r7a": "node tests/browser/verify-r7a.mjs",
+    "test:r7b": "node tests/browser/verify-r7b.mjs",
+    "build": "rollup -c"
+  },
+  "dependencies": {
+    "lit": "^3.2.1"
+  },
+  "devDependencies": {
+    "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^15.3.1",
+    "@rollup/plugin-terser": "^0.4.4",
+    "@rollup/plugin-typescript": "^12.1.2",
+    "happy-dom": "^15.11.7",
+    "playwright-core": "^1.65.1",
+    "rollup": "^4.28.1",
+    "tslib": "^2.8.1",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  },
+  "license": "MIT"
+}

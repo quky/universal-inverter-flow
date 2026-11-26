@@ -1,0 +1,31 @@
+# Dependencies
+node_modules/
+
+# Local backups
+backups/
+*.bak
+*.bak.*
+
+# Test artifacts
+coverage/
+test-results/
+playwright-report/
+*.log
+
+# Local environment and secrets
+.env
+.env.*
+secrets.yaml
+
+# IDE and operating system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.swp
+
+# Generated browser QA screenshots
+preview/screenshots/
