@@ -1,0 +1,64 @@
+# =============================================================================
+# Universal Inverter Flow — SRNE SPI-16K-UP Split-Phase Card Example
+# =============================================================================
+# Validation Status: SYNTHETIC BENCH-TESTED ONLY (Physical Inverter Validation Pending)
+# Derived from the tested SRNE split-phase dashboard configuration.
+# Entity IDs below assume ESPHome `friendly_name: SRNE Inverter` from:
+#   ./srne-esp32-esphome.yaml
+# If you change `friendly_name` in ESPHome, replace the `srne_inverter_` prefix
+# below with your slugified friendly_name. Home Assistant's entity registry may
+# also assign different entity IDs (for example, after renames or re-adoption);
+# always verify your actual entity IDs under Developer Tools -> States.
+# =============================================================================
+
+type: custom:universal-inverter-flow
+mode: manual
+title: SRNE SPI-16K-UP
+solar:
+  power_entity: sensor.srne_inverter_total_pv_power
+  voltage_strategy: max_active_mppt
+  mppt1_voltage_entity: sensor.srne_inverter_pv1_voltage
+  mppt2_voltage_entity: sensor.srne_inverter_pv2_voltage
+battery:
+  soc_entity: sensor.srne_inverter_battery_soc
+  power_mode: signed_positive_discharge
+  power_entity: sensor.srne_inverter_battery_net_power
+  voltage_entity: sensor.srne_inverter_battery_voltage
+  current_entity: sensor.srne_inverter_battery_current
+grid:
+  topology: split_phase
+  ac_voltage_reference: l_l
+  l1_voltage_entity: sensor.srne_inverter_grid_l1_voltage
+  l1_current_entity: sensor.srne_inverter_grid_l1_current
+  l2_voltage_entity: sensor.srne_inverter_grid_l2_voltage
+  l2_current_entity: sensor.srne_inverter_grid_l2_current
+home:
+  # NOTE: Maps inverter LOAD/UPS output power. If you replace power_entity with
+  # a dedicated whole-home CT meter for non-backed-up or bypass loads, also
+  # replace phase_l1_power_entity and phase_l2_power_entity with matching
+  # whole-home per-leg CT sensors (or remove both L1/L2 keys) to maintain
+  # consistent measurement boundaries.
+  power_entity: sensor.srne_inverter_total_output_power
+  phase_l1_power_entity: sensor.srne_inverter_output_l1_power
+  phase_l2_power_entity: sensor.srne_inverter_output_l2_power
+inverter:
+  status_entity: sensor.srne_inverter_operating_mode_current_operating_state
+  alarm_active_entity: binary_sensor.srne_inverter_fault_status
+  inverter_temp_entity: sensor.srne_inverter_inverter_temperature_heatsink_b
+  transformer_temp_entity: sensor.srne_inverter_heatsink_c_temperature_transformer
+  ambient_temp_entity: sensor.srne_inverter_ambient_temperature
+  bus_pos_voltage_entity: sensor.srne_inverter_positive_dc_bus_voltage
+  bus_neg_voltage_entity: sensor.srne_inverter_negative_dc_bus_voltage
+  serial_entity: sensor.srne_inverter_product_serial_number
+  firmware_entity: sensor.srne_inverter_software_version_app
+appearance:
+  chevron_width_scale: 0.6
+  show_flow_centerline: false
+  popup_mode: builtin
+  max_power_w: 16000
+  throughput_max_w: 16000
+  idle_threshold_w: 25
+advanced:
+  # Set to `true` during commissioning to show Positive/Negative DC bus voltages
+  # and advanced diagnostic rows in built-in popups.
+  show_advanced_diagnostics: false

@@ -12,6 +12,18 @@ Standalone, manufacturer-independent Home Assistant Lovelace energy flow card di
 
 ---
 
+## Hardware & Inverter Integration Guides
+
+Universal Inverter Flow is hardware-agnostic on the frontend and works through configurable Home Assistant entity mappings. If you are building the physical **RS485 → ESPHome → Home Assistant** telemetry bridge:
+
+- **[Documentation Hub](docs/README.md)** — Hardware guides, configuration examples, and validation status overview.
+- **[Illustrated Hardware Bill of Materials](docs/hardware/bill-of-materials.md)** — Shopping guide separating **required production hardware**, **initial setup equipment**, and **optional bench equipment**, with official manufacturer links.
+- **[SRNE `SPI-16K-UP` Installation Guide](docs/inverters/srne-spi-16k-up.md)** *(Synthetic Bench-Tested Only · Physical Inverter Validation Pending)* — Proposed production architecture, WiFi Port 1 RJ45 pinout & continuity checks, and Waveshare `ESP32-S3-RS485-CAN-U` (`SKU 34781`) terminals & termination jumpers (`#16`/`#17`).
+- **[SRNE Configuration Examples](docs/examples/srne/README.md)** *(Synthetic Bench-Tested Only · Physical Inverter Validation Pending)* — Complete read-only [ESPHome example](docs/examples/srne/srne-esp32-esphome.yaml) and split-phase [Universal Inverter Flow card example](docs/examples/srne/srne-universal-inverter-flow.yaml).
+- **[Anenji 12 kW Split-Phase Guide](https://github.com/quky/Anenji-12KW-48V-Hybrid-split-phas)** *(Physically Validated — External Repository)* — Separate reference repository for Anenji 12 kW Modbus RTU / ESPHome wiring.
+
+---
+
 ## Key Capabilities
 
 - **Strictly Read-Only:** Never calls `hass.callService`, never toggles switches, and never writes inverter registers. Emits only `config-changed` (visual editor) and native `hass-more-info` drill-downs.

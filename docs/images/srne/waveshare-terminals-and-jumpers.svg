@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 550" width="1100" height="550" role="img" aria-labelledby="title desc">
+  <title id="title">Waveshare ESP32-S3-RS485-CAN-U Terminals and Termination Jumpers</title>
+  <desc>Logical layout diagram for Waveshare ESP32-S3-RS485-CAN-U (SKU 34781) showing isolated A+, B-, CAN-H, and CAN-L terminals, DC power negative terminal warning, unverified internal 120 ohm jumpers No. 16 (RS485) and No. 17 (CAN), and RS485 termination vs. electrical interference guidance. Synthetic bench-tested; physical SRNE validation pending.</desc>
+  <defs>
+    <style>
+      .title { font: 700 18.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #f8fafc; }
+      .sub { font: 400 12.5px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #94a3b8; }
+      .badge { font: 700 11px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #fde68a; letter-spacing: 0.35px; }
+      .secTitle { font: 700 14px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #f8fafc; }
+      .body { font: 400 12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #cbd5e1; }
+      .mono { font: 600 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fill: #e2e8f0; }
+      .warn { font: 700 12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #fca5a5; }
+      .amber { font: 700 12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #fde68a; }
+      .teal { font: 700 12px system-ui, -apple-system, Segoe UI, Roboto, sans-serif; fill: #2dd4bf; }
+    </style>
+  </defs>
+
+  <rect width="1100" height="550" rx="16" fill="#0f172a"/>
+  <rect x="1" y="1" width="1098" height="548" rx="15" fill="none" stroke="#334155" stroke-width="1.5"/>
+
+  <!-- Header + Status Pill -->
+  <text x="32" y="38" class="title">Waveshare ESP32-S3-RS485-CAN-U (SKU 34781) — Terminals &amp; Jumpers</text>
+  <text x="32" y="58" class="sub">Logical layout · Component IDs (#16, #17) match Waveshare's official documentation illustration (see wiki for PCB photo)</text>
+
+  <rect x="678" y="18" width="394" height="30" rx="6" fill="#451a03" stroke="#f59e0b" stroke-width="1.2"/>
+  <text x="875" y="37" text-anchor="middle" class="badge">SYNTHETIC BENCH-TESTED · PHYSICAL VALIDATION PENDING</text>
+
+  <!-- Central Board Conceptual Outline -->
+  <rect x="330" y="80" width="440" height="378" rx="14" fill="#1e293b" stroke="#64748b" stroke-width="1.8"/>
+  <text x="550" y="106" text-anchor="middle" class="secTitle">Waveshare ESP32-S3-RS485-CAN-U</text>
+  <text x="550" y="124" text-anchor="middle" class="sub">DIN-Rail Enclosure · ESP32-S3R8 (16 MB Flash / 8 MB PSRAM)</text>
+
+  <!-- USB-C & External Antenna -->
+  <rect x="358" y="142" width="175" height="62" rx="8" fill="#162033" stroke="#22c55e" stroke-width="1.3"/>
+  <text x="445.5" y="164" text-anchor="middle" class="secTitle" style="font-size:13px; fill:#86efac">USB-C Port</text>
+  <text x="445.5" y="182" text-anchor="middle" class="body">5 V Independent Power</text>
+  <text x="445.5" y="197" text-anchor="middle" class="body">+ USB_SERIAL_JTAG Flash</text>
+
+  <rect x="555" y="142" width="190" height="62" rx="8" fill="#162033" stroke="#38bdf8" stroke-width="1.3"/>
+  <text x="650" y="164" text-anchor="middle" class="secTitle" style="font-size:13px; fill:#38bdf8">External Antenna (-U)</text>
+  <text x="650" y="182" text-anchor="middle" class="body">Attach Wi-Fi antenna before</text>
+  <text x="650" y="197" text-anchor="middle" class="body">powering board (2.4 GHz)</text>
+
+  <!-- MCU / GPIO Box -->
+  <rect x="358" y="218" width="387" height="66" rx="8" fill="#0f172a" stroke="#475569"/>
+  <text x="551.5" y="239" text-anchor="middle" class="secTitle" style="font-size:13px">ESPHome RS485 UART Mapping (Internal PCB Traces)</text>
+  <text x="551.5" y="259" text-anchor="middle" class="mono">TX = GPIO17   ·   RX = GPIO18   ·   EN (DE/RE) = GPIO21</text>
+  <text x="551.5" y="276" text-anchor="middle" class="sub" style="font-size:11px">Galvanic power &amp; signal isolation between MCU and RS485/CAN bus</text>
+
+  <!-- Internal Jumpers #16 and #17 inside board (uniform neutral pins — NO confirmed cap position) -->
+  <rect x="358" y="298" width="186" height="142" rx="8" fill="#2a1e08" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="451" y="320" text-anchor="middle" class="amber">Component No. 16</text>
+  <text x="451" y="338" text-anchor="middle" class="secTitle" style="font-size:12.5px">RS485 120 Ω Jumper</text>
+  <!-- 3-pin header with dashed unverified selector -->
+  <rect x="405" y="350" width="92" height="26" rx="4" fill="#0f172a" stroke="#f59e0b" stroke-dasharray="3 2"/>
+  <circle cx="425" cy="363" r="3.5" fill="#94a3b8"/>
+  <circle cx="451" cy="363" r="3.5" fill="#94a3b8"/>
+  <circle cx="477" cy="363" r="3.5" fill="#94a3b8"/>
+  <text x="451" y="392" text-anchor="middle" class="mono" style="font-size:11px">NC  |  ?  |  120R</text>
+  <text x="451" y="410" text-anchor="middle" class="amber" style="font-size:11px">Position UNVERIFIED</text>
+  <text x="451" y="426" text-anchor="middle" class="body" style="font-size:10.5px">Open enclosure &amp; inspect</text>
+
+  <rect x="559" y="298" width="186" height="142" rx="8" fill="#162033" stroke="#64748b" stroke-width="1.3"/>
+  <text x="652" y="320" text-anchor="middle" class="secTitle" style="font-size:12.5px; fill:#cbd5e1">Component No. 17</text>
+  <text x="652" y="338" text-anchor="middle" class="secTitle" style="font-size:12.5px">CAN 120 Ω Jumper</text>
+  <rect x="606" y="350" width="92" height="26" rx="4" fill="#0f172a" stroke="#64748b" stroke-dasharray="3 2"/>
+  <circle cx="626" cy="363" r="3.5" fill="#94a3b8"/>
+  <circle cx="652" cy="363" r="3.5" fill="#94a3b8"/>
+  <circle cx="678" cy="363" r="3.5" fill="#94a3b8"/>
+  <text x="652" y="392" text-anchor="middle" class="mono" style="font-size:11px">NC  |  ?  |  120R</text>
+  <text x="652" y="410" text-anchor="middle" class="body" style="font-size:11px">CAN bus only.</text>
+  <text x="652" y="426" text-anchor="middle" class="body" style="font-size:10.5px">Leave untouched for SRNE</text>
+
+  <!-- Left External Callout: Comm Terminals -->
+  <rect x="28" y="80" width="276" height="252" rx="12" fill="#111c33" stroke="#2dd4bf" stroke-width="1.4"/>
+  <text x="46" y="106" class="secTitle" style="fill:#2dd4bf">Communication Terminals (Isolated)</text>
+  <rect x="46" y="120" width="240" height="38" rx="6" fill="#0f292a" stroke="#2dd4bf"/>
+  <text x="60" y="143" class="mono" style="fill:#2dd4bf">A+    ← SRNE Pin 7 (Wht/Brn)</text>
+  <rect x="46" y="164" width="240" height="38" rx="6" fill="#0f2438" stroke="#38bdf8"/>
+  <text x="60" y="187" class="mono" style="fill:#38bdf8">B−    ← SRNE Pin 8 (Brown)</text>
+  <rect x="46" y="208" width="240" height="36" rx="6" fill="#162033" stroke="#475569"/>
+  <text x="60" y="230" class="mono" style="fill:#94a3b8">CAN-H   (Unused for RS485)</text>
+  <rect x="46" y="250" width="240" height="36" rx="6" fill="#162033" stroke="#475569"/>
+  <text x="60" y="272" class="mono" style="fill:#94a3b8">CAN-L   (Unused for RS485)</text>
+  <text x="46" y="312" class="body">Only A+, B−, CAN-H, CAN-L exist here.</text>
+
+  <line x1="304" y1="184" x2="330" y2="184" stroke="#2dd4bf" stroke-width="2.5"/>
+
+  <!-- Left Bottom Warning: DC Power Terminal -->
+  <rect x="28" y="346" width="276" height="112" rx="12" fill="#2a1215" stroke="#ef4444" stroke-width="1.4"/>
+  <text x="46" y="370" class="warn">DC Power Input (7–36V + / −)</text>
+  <text x="46" y="390" class="body">Unused when powered via USB-C.</text>
+  <text x="46" y="411" class="warn">Do NOT connect inverter comm GND</text>
+  <text x="46" y="428" class="warn">to DC power (−) terminal.</text>
+  <text x="46" y="446" class="body" style="font-size:11px">Power return is not isolated RS485 GND.</text>
+
+  <!-- Right External Callout: Termination Guide -->
+  <rect x="796" y="80" width="276" height="378" rx="12" fill="#111c33" stroke="#475569" stroke-width="1.3"/>
+  <text x="814" y="106" class="secTitle">RS485 Termination Guidance</text>
+  <line x1="814" y1="118" x2="1054" y2="118" stroke="#334155"/>
+
+  <text x="814" y="140" class="amber">1. Integrated 120 Ω Resistor</text>
+  <text x="814" y="158" class="body">An external discrete resistor is</text>
+  <text x="814" y="174" class="body">unnecessary at the Waveshare end</text>
+  <text x="814" y="190" class="body">when internal Jumper #16 is enabled.</text>
+
+  <text x="814" y="218" class="teal">2. When Termination Is Needed</text>
+  <text x="814" y="236" class="body">Need depends on bus topology,</text>
+  <text x="814" y="252" class="body">cable characteristics, and existing</text>
+  <text x="814" y="268" class="body">termination at the inverter end.</text>
+
+  <text x="814" y="296" class="teal">3. Reflections vs. Electrical Noise</text>
+  <text x="814" y="314" class="body">Termination reduces impedance</text>
+  <text x="814" y="330" class="body">signal reflections — it is not a</text>
+  <text x="814" y="346" class="body">general fix for EMI noise (use</text>
+  <text x="814" y="362" class="body">twisted pair &amp; AC separation).</text>
+
+  <text x="814" y="390" class="amber">4. Physical State Unverified</text>
+  <text x="814" y="408" class="body">Confirm Jumper #16 physically on</text>
+  <text x="814" y="424" class="body">your board before commissioning.</text>
+  <text x="814" y="440" class="body">Leave Jumper #17 (CAN) untouched.</text>
+
+  <!-- Bottom Footnote -->
+  <rect x="28" y="474" width="1044" height="56" rx="10" fill="#111c33" stroke="#334155"/>
+  <text x="48" y="497" class="body">Waveshare Wiki (official hardware photo &amp; component map): <tspan class="mono" style="fill:#38bdf8">https://www.waveshare.com/wiki/ESP32-S3-RS485-CAN</tspan></text>
+  <text x="48" y="516" class="sub">Always disconnect power before opening the DIN enclosure to inspect or reposition Jumper #16 or Jumper #17.</text>
+</svg>
