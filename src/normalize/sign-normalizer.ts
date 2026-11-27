@@ -61,7 +61,9 @@ export type NormalizedSupplyMode =
 
 export type NormalizedInverterStatus =
   | 'running'
+  | 'initializing'
   | 'standby'
+  | 'utility'
   | 'bypass'
   | 'fault'
   | 'offline'
@@ -375,7 +377,7 @@ export function normalizeSupplyMode(
   },
 ): NormalizedSupplyMode {
   if (opts.supplyModeType === 'none') {
-    return 'inverter';
+    return 'unknown';
   }
   const ent = getState(hass, opts.supplyEntity);
   if (!ent) {
@@ -398,8 +400,8 @@ export function normalizeSupplyMode(
   if (raw === 'off') return 'off';
   if (raw === 'inverter' || raw === 'inv') return 'inverter';
 
-  if (opts.bypassValues.some((v) => v.toLowerCase() === raw)) return 'ats_bypass';
-  if (opts.inverterValues.some((v) => v.toLowerCase() === raw)) return 'inverter';
+  if (opts.bypassValues.some((v) => v.trim().toLowerCase() === raw)) return 'ats_bypass';
+  if (opts.inverterValues.some((v) => v.trim().toLowerCase() === raw)) return 'inverter';
   return 'unknown';
 }
 
@@ -414,10 +416,12 @@ export function normalizeInverterStatus(
     return 'unknown';
   }
   const raw = String(ent.state ?? '').trim().toLowerCase();
-  if (raw === 'running' || raw === 'normal' || raw === 'ok' || raw === 'online') {
+  if (raw === 'running' || raw === 'normal' || raw === 'ok' || raw === 'online' || raw === 'inverter operation') {
     return 'running';
   }
+  if (raw === 'initializing' || raw === 'initialization') return 'initializing';
   if (raw === 'standby' || raw === 'idle') return 'standby';
+  if (raw === 'utility' || raw === 'utility operation') return 'utility';
   if (raw === 'bypass') return 'bypass';
   if (raw === 'fault' || raw === 'alarm' || raw === 'error') return 'fault';
   if (raw === 'offline' || raw === 'unavailable') return 'offline';

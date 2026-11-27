@@ -139,4 +139,20 @@ describe('ManualGridStateMachine Lifecycle & Deterministic Plateaus', () => {
     vi.advanceTimersByTime(10000);
     expect(onTransition).not.toHaveBeenCalled();
   });
+
+  it('preserves confirmed grid direction when supplyMode remains unknown under supply_mode_type none', () => {
+    const sm = new ManualGridStateMachine({ hysteresis: HYST, idleThresholdW: 25 });
+
+    // Confirm import > 120W with supplyMode = unknown (supply_mode_type: 'none')
+    sm.update({ status: 'valid', importWatts: 250, exportWatts: 0 }, 'unknown');
+    vi.advanceTimersByTime(4000);
+    expect(sm.getSnapshot().direction).toBe('import');
+
+    // Operating status transitions externally do not change supplyMode ('unknown' -> 'unknown'),
+    // so intermediate power above exit_w retains confirmed import
+    const held = sm.update({ status: 'valid', importWatts: 90, exportWatts: 0 }, 'unknown');
+    expect(held.direction).toBe('import');
+
+    sm.dispose();
+  });
 });

@@ -400,12 +400,14 @@ function buildGridSections(
       tone: vm.grid.voltageV !== null ? 'normal' : 'muted',
     });
   }
-  powerRows.push({
-    id: 'grid_supply',
-    label: t('popups.rows.supply_mode', loc),
-    value: vm.supplyModeLabel,
-    entityId: map.inverter.supplyEntity,
-  });
+  if (vm.supplyModeConfigured) {
+    powerRows.push({
+      id: 'grid_supply',
+      label: t('popups.rows.supply_mode', loc),
+      value: vm.supplyModeLabel,
+      entityId: map.inverter.supplyEntity,
+    });
+  }
 
   // Phase rows filtered strictly by AC topology
   const phaseItems: Array<PopupRow | null> = [
@@ -491,12 +493,14 @@ function buildHomeSections(
       tone: vm.home.voltageV !== null ? 'normal' : 'muted',
     });
   }
-  mainRows.push({
-    id: 'home_supply',
-    label: t('popups.rows.supply_mode', loc),
-    value: vm.supplyModeLabel,
-    entityId: map.inverter.supplyEntity,
-  });
+  if (vm.supplyModeConfigured) {
+    mainRows.push({
+      id: 'home_supply',
+      label: t('popups.rows.supply_mode', loc),
+      value: vm.supplyModeLabel,
+      entityId: map.inverter.supplyEntity,
+    });
+  }
   if (h.apparentPowerVA.configured) {
     mainRows.push({
       id: 'home_va',
@@ -556,15 +560,24 @@ function buildInverterSections(
       label: t('popups.rows.inverter_status', loc),
       value: vm.inverterStatusLabel,
       entityId: map.inverter.statusEntity,
-      tone: vm.inverterStatus === 'fault' ? 'fault' : vm.inverterStatus === 'running' ? 'ok' : 'normal',
+      tone:
+        vm.inverterStatus === 'fault'
+          ? 'fault'
+          : vm.inverterStatus === 'running'
+            ? 'ok'
+            : vm.inverterStatus === 'offline'
+              ? 'muted'
+              : 'normal',
     },
-    {
+  ];
+  if (vm.supplyModeConfigured) {
+    summaryRows.push({
       id: 'inv_supply',
       label: t('popups.rows.supply_mode', loc),
       value: vm.supplyModeLabel,
       entityId: map.inverter.supplyEntity,
-    },
-  ];
+    });
+  }
 
   const tempRows = compactRows([
     map.inverter.pvTempEntity

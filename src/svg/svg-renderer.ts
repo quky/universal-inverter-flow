@@ -539,7 +539,10 @@ export function applyViewModelToSvg(
   // 2. Central Hub pulse metrics + mode text
   const dcStroke = isAlarm ? COLORS.ALARM : COLORS.DC_OK;
   setAttrIfChanged(refs.hubCircle, 'stroke', dcStroke);
-  setTextIfChanged(refs.hubLabel, vm.supplyModeLabel);
+  setTextIfChanged(
+    refs.hubLabel,
+    vm.supplyModeConfigured ? vm.supplyModeLabel : t('supply_mode.inverter', vm.locale),
+  );
 
   const tDc = clamp(vm.totalThroughputW / Math.max(1, maxThroughputW), 0, 1);
   const dcDur = (2.8 - 1.6 * tDc).toFixed(2);
@@ -654,7 +657,9 @@ export function applyViewModelToSvg(
     grid: `${t('nodes.grid', vm.locale)}: ${vm.grid.displayLabel}`,
     battery: `${t('nodes.battery', vm.locale)}: ${vm.battery.displayLabel}`,
     home: `${t('nodes.home', vm.locale)}: ${vm.home.displayLabel}`,
-    inverter: `${t('nodes.inverter', vm.locale)}: ${vm.supplyModeLabel} (${vm.inverterStatusLabel})`,
+    inverter: vm.supplyModeConfigured
+      ? `${t('nodes.inverter', vm.locale)}: ${vm.supplyModeLabel} (${vm.inverterStatusLabel})`
+      : `${t('nodes.inverter', vm.locale)}: ${vm.inverterStatusLabel}`,
     alarm: `${t('nodes.alarm', vm.locale)}: ${vm.alarm.displayLabel}`,
   };
   for (const id of Object.keys(refs.hitCircles) as HitTargetId[]) {

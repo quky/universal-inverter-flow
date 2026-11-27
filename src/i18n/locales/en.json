@@ -37,7 +37,9 @@
   },
   "inverter_status": {
     "running": "Running",
+    "initializing": "Initializing",
     "standby": "Standby",
+    "utility": "Utility Operation",
     "bypass": "Bypass",
     "fault": "Fault",
     "offline": "Offline",

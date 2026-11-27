@@ -150,6 +150,7 @@ export interface CardViewModel {
   readonly battery: BatteryViewModel;
   readonly grid: GridViewModel;
   readonly home: HomeViewModel;
+  readonly supplyModeConfigured: boolean;
   readonly supplyMode: NormalizedSupplyMode;
   readonly supplyModeLabel: string;
   readonly inverterStatus: NormalizedInverterStatus;
@@ -470,6 +471,7 @@ export function buildCardViewModel(
           ? formatCompactWatts(homePow.value)
           : t('card.not_available', locale),
     },
+    supplyModeConfigured: map.inverter.supplyModeType !== 'none',
     supplyMode,
     supplyModeLabel: t(`supply_mode.${supplyMode}`, locale),
     inverterStatus,
