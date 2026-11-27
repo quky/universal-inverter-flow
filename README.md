@@ -6,6 +6,12 @@ Standalone, manufacturer-independent Home Assistant Lovelace energy flow card di
 
 ---
 
+## Live Demonstration
+
+![Universal Inverter Flow Demo](docs/images/universal-inverter-flow-demo.gif)
+
+---
+
 ## Key Capabilities
 
 - **Strictly Read-Only:** Never calls `hass.callService`, never toggles switches, and never writes inverter registers. Emits only `config-changed` (visual editor) and native `hass-more-info` drill-downs.
