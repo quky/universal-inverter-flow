@@ -239,6 +239,7 @@ describe('Config Validator & Defaults', () => {
       flow_smooth_tau_ms: 650,
       flow_speed_curve: 0.72,
       debug_hit: false,
+      show_advanced_diagnostics: false,
     });
     expect(defaultsCheck.normalized.grid.hysteresis).toEqual({
       enter_w: 120,
@@ -246,5 +247,39 @@ describe('Config Validator & Defaults', () => {
       import_confirm_s: 4,
       export_confirm_s: 24,
     });
+  });
+
+  it('normalizes advanced.show_advanced_diagnostics defaulting to false and coercing non-booleans safely across modes', () => {
+    for (const mode of ['adapter', 'manual'] as const) {
+      const base =
+        mode === 'adapter'
+          ? { type: 'custom:universal-inverter-flow', mode, adapter_instance: 'uf_anenji_main' }
+          : {
+              type: 'custom:universal-inverter-flow',
+              mode,
+              solar: { power_entity: 'sensor.pv' },
+              battery: { soc_entity: 'sensor.soc', power_mode: 'signed_positive_discharge', power_entity: 'sensor.bat' },
+              grid: { power_mode: 'signed_negative_import', power_entity: 'sensor.grid' },
+              home: { power_entity: 'sensor.home' },
+            };
+
+      const omitted = validateAndNormalizeConfig(base);
+      expect(omitted.valid).toBe(true);
+      expect(omitted.normalized.advanced.show_advanced_diagnostics).toBe(false);
+
+      const enabled = validateAndNormalizeConfig({
+        ...base,
+        advanced: { show_advanced_diagnostics: true },
+      });
+      expect(enabled.valid).toBe(true);
+      expect(enabled.normalized.advanced.show_advanced_diagnostics).toBe(true);
+
+      const coerced = validateAndNormalizeConfig({
+        ...base,
+        advanced: { show_advanced_diagnostics: 'yes' as unknown as boolean },
+      });
+      expect(coerced.valid).toBe(true);
+      expect(coerced.normalized.advanced.show_advanced_diagnostics).toBe(false);
+    }
   });
 });

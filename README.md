@@ -144,7 +144,26 @@ grid_options:
   rows: 4
 ```
 
-### 5. Battery Sign Convention Reference
+### 5. Advanced Diagnostics (`advanced.show_advanced_diagnostics`)
+
+By default (`false`), built-in node popups focus on production essentials so everyday dashboards remain concise and readable:
+
+- **Always Visible in Normal Mode:** Electrical power, voltage, current, SOC (including low-SOC warnings), temperatures, inverter operating status, confirmed supply mode (when configured), rated active power, serial number, firmware version, unknown alarm telemetry alerts, and **all confirmed active alarms** (including active fault descriptions, fault codes, and associated reliability warnings).
+- **Hidden Until Enabled (`show_advanced_diagnostics: true`):** Internal grid confirmation diagnostics (`Confirmation Owner`, `Raw Candidate`, confirmed flags), battery active telemetry source, positive/negative DC bus voltages, low-level hardware version strings, raw alarm register bitfields, non-blocking source discrepancies, `Raw ID` technical identifiers, and non-blocking historical fault records.
+
+Enabling or disabling Advanced Diagnostics is per card, works identically in both Adapter and Manual modes, and **never alters calculations, alarm detection, grid confirmation, state machines, or power flow animations**.
+
+- **Visual Editor:** Open the **Advanced** section and toggle **Show Advanced Diagnostics**.
+- **YAML Example:**
+
+```yaml
+type: custom:universal-inverter-flow
+mode: manual
+advanced:
+  show_advanced_diagnostics: true
+```
+
+### 6. Battery Sign Convention Reference
 
 The card **never guesses battery polarity** from sensor names. Always pick the matching `battery.power_mode`:
 
@@ -154,7 +173,7 @@ The card **never guesses battery polarity** from sensor names. Always pick the m
 | `signed_positive_charge` | Battery **Charging** | Battery **Discharging** |
 | `split_charge_discharge` | Uses separate `charge_power_entity` + `discharge_power_entity` magnitudes | — |
 
-### 6. Approved Visual & Layout Defaults
+### 7. Approved Visual & Layout Defaults
 
 | Parameter / API | Default | Notes |
 |---|---|---|
@@ -169,6 +188,7 @@ The card **never guesses battery polarity** from sensor names. Always pick the m
 | `advanced.flow_smooth_tau_ms` | `650` | Animation smoothing constant (ms) |
 | `advanced.flow_speed_curve` | `0.72` | Animation speed gamma exponent |
 | `advanced.debug_hit` | `false` | Hit target overlay debug aid |
+| `advanced.show_advanced_diagnostics` | `false` | Show developer/commissioning diagnostics in popups |
 | `grid.hysteresis` | `120 / 60 W, 4s / 24s` | Manual raw sensor confirmation |
 
 ---

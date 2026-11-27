@@ -19,6 +19,7 @@ import {
   MANUAL_GRID_CONFIRMATION_DEFAULT,
   MAX_POWER_W_DEFAULT,
   POPUP_MODE_DEFAULT,
+  SHOW_ADVANCED_DIAGNOSTICS_DEFAULT,
   SHOW_FLOW_CENTERLINE_DEFAULT,
   THROUGHPUT_MAX_W_DEFAULT,
 } from './defaults';
@@ -198,6 +199,7 @@ export function validateAndNormalizeConfig(
       ? adv.flow_speed_curve
       : FLOW_SPEED_CURVE_DEFAULT,
     debug_hit: adv.debug_hit === true,
+    show_advanced_diagnostics: adv.show_advanced_diagnostics === true,
   };
 
   if (mode === 'adapter') {
@@ -576,6 +578,7 @@ function buildEmptyNormalizedConfig(mode: ConfigMode): NormalizedFlowConfig {
       flow_smooth_tau_ms: FLOW_SMOOTH_TAU_MS_DEFAULT,
       flow_speed_curve: FLOW_SPEED_CURVE_DEFAULT,
       debug_hit: false,
+      show_advanced_diagnostics: SHOW_ADVANCED_DIAGNOSTICS_DEFAULT,
     },
   };
 }

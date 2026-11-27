@@ -238,6 +238,7 @@ async function verifyR7AInBrowser(browserName, executablePath, baseUrl, captureS
         adapter_instance: 'uf_anenji_main',
         language: 'es',
         grid: { topology: 'split_phase' },
+        advanced: { show_advanced_diagnostics: true },
       });
     });
     await page.waitForTimeout(80);

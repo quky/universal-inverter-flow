@@ -146,6 +146,7 @@ export interface CardViewModel {
   readonly hasHass: boolean;
   readonly showFlowCenterline: boolean;
   readonly popupMode: NormalizedFlowConfig['appearance']['popup_mode'];
+  readonly showAdvancedDiagnostics: boolean;
   readonly solar: SolarViewModel;
   readonly battery: BatteryViewModel;
   readonly grid: GridViewModel;
@@ -432,6 +433,7 @@ export function buildCardViewModel(
     hasHass: Boolean(hass?.states),
     showFlowCenterline: config.appearance.show_flow_centerline,
     popupMode: config.appearance.popup_mode,
+    showAdvancedDiagnostics: config.advanced.show_advanced_diagnostics,
     solar: {
       status: pvPow.status,
       powerW: pvPow.value,

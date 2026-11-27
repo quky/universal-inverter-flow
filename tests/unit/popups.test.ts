@@ -115,7 +115,12 @@ describe('UF-04-R4 Standalone Diagnostic Popups', () => {
   it('preserves UF-03-ALARM-R4 disagreement and reconstructed provenance without triggering live alarm', async () => {
     registerCustomCard();
     const card = new UniversalInverterFlowCard();
-    card.setConfig({ type: 'custom:universal-inverter-flow', mode: 'adapter', adapter_instance: 'uf_anenji_main' });
+    card.setConfig({
+      type: 'custom:universal-inverter-flow',
+      mode: 'adapter',
+      adapter_instance: 'uf_anenji_main',
+      advanced: { show_advanced_diagnostics: true },
+    });
     card.hass = buildRichAdapterHass();
     document.body.appendChild(card);
     await card.updateComplete;
@@ -139,6 +144,7 @@ describe('UF-04-R4 Standalone Diagnostic Popups', () => {
       mode: 'adapter',
       adapter_instance: 'uf_anenji_main',
       language: 'es',
+      advanced: { show_advanced_diagnostics: true },
     });
     esCard.hass = buildRichAdapterHass();
     document.body.appendChild(esCard);
@@ -275,6 +281,7 @@ describe('UF-04-R4 Standalone Diagnostic Popups', () => {
       adapter_instance: 'uf_anenji_main',
       language: 'es',
       grid: { topology: 'split_phase' },
+      advanced: { show_advanced_diagnostics: true },
     });
 
     const hass = buildRichAdapterHass({

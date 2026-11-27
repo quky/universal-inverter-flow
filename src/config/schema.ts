@@ -54,6 +54,7 @@ export interface AdvancedConfig {
   flow_smooth_tau_ms: number;
   flow_speed_curve: number;
   debug_hit: boolean;
+  show_advanced_diagnostics: boolean;
 }
 
 export interface AdapterOverridesConfig {

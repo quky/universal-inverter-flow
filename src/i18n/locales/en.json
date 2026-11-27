@@ -244,6 +244,7 @@
     "flow_smooth_tau_ms": "Animation Smoothing Time Constant (ms)",
     "flow_speed_curve": "Animation Speed Gamma Exponent",
     "debug_hit": "Debug Hit Target Overlay",
+    "show_advanced_diagnostics": "Show Advanced Diagnostics",
     "unknown_keys_preserved": "Additional custom YAML keys preserved",
     "l1_voltage": "L1 Voltage Entity",
     "l1_current": "L1 Current Entity",
@@ -277,7 +278,8 @@
     "help_idle_threshold_w": "Minimum wattage deadband below which minor sensor noise renders as valid zero / idle.",
     "help_flow_smooth_tau_ms": "Exponential smoothing time constant dampening sudden telemetry spikes in flow speed.",
     "help_flow_speed_curve": "Nonlinear gamma curve shaping visual flow speed between low and high power levels.",
-    "help_debug_hit": "Highlights interactive circular node tap zones for layout verification."
+    "help_debug_hit": "Highlights interactive circular node tap zones for layout verification.",
+    "help_show_advanced_diagnostics": "Shows internal confirmation diagnostics, raw alarm registers, source discrepancies, DC bus voltages, hardware revision details, and non-blocking historical fault records in node popups."
   },
   "popups": {
     "close": "Close dialog",

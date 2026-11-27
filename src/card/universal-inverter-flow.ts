@@ -142,6 +142,23 @@ export class UniversalInverterFlowCard extends LitElement {
       stroke: rgba(255, 255, 255, 0.55);
       stroke-width: 0.7;
     }
+    .uif-hit-target[data-hit-target='alarm']:focus-visible {
+      stroke: none;
+    }
+    .uif-hit-target[data-hit-target='alarm']:not(.is-debug):focus-visible {
+      opacity: 0.001;
+    }
+    .uif-alarm-focus-ring {
+      fill: none;
+      stroke: none;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .uif-hit-target[data-hit-target='alarm']:focus-visible + .uif-alarm-focus-ring {
+      opacity: 1;
+      stroke: rgba(255, 255, 255, 0.55);
+      stroke-width: 0.7;
+    }
     .uif-hit-target.is-debug {
       fill: rgba(255, 0, 0, 0.45);
       opacity: 1;

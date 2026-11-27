@@ -244,6 +244,7 @@
     "flow_smooth_tau_ms": "Constante de suavizado de animación (ms)",
     "flow_speed_curve": "Exponente de curva de velocidad",
     "debug_hit": "Superposición de depuración de clics",
+    "show_advanced_diagnostics": "Mostrar diagnóstico avanzado",
     "unknown_keys_preserved": "Claves YAML personalizadas adicionales conservadas",
     "l1_voltage": "Voltaje L1",
     "l1_current": "Corriente L1",
@@ -277,7 +278,8 @@
     "help_idle_threshold_w": "Banda muerta mínima en vatios bajo la cual el ruido menor del sensor se muestra como cero válido / reposo.",
     "help_flow_smooth_tau_ms": "Constante de tiempo de suavizado exponencial que amortigua picos repentinos de telemetría.",
     "help_flow_speed_curve": "Exponente gamma no lineal que ajusta la curvatura de velocidad entre potencias bajas y altas.",
-    "help_debug_hit": "Resalta las zonas interactivas circulares de cada nodo para verificar el área táctil."
+    "help_debug_hit": "Resalta las zonas interactivas circulares de cada nodo para verificar el área táctil.",
+    "help_show_advanced_diagnostics": "Muestra diagnósticos internos de confirmación, registros sin procesar de alarma, discrepancias entre fuentes, voltajes del bus CC, detalles internos de hardware y registros históricos no bloqueantes en las ventanas emergentes."
   },
   "popups": {
     "close": "Cerrar diálogo",

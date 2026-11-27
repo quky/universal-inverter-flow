@@ -12,6 +12,7 @@ export const ADAPTER_SLUG_PATTERN = /^[a-z][a-z0-9_]{1,23}$/;
 export const ADAPTER_DISCOVERY_PV_REGEX = /^sensor\.uf_([a-z][a-z0-9_]{1,23})_pv_power$/;
 
 export const SHOW_FLOW_CENTERLINE_DEFAULT = false as const;
+export const SHOW_ADVANCED_DIAGNOSTICS_DEFAULT = false as const;
 export const POPUP_MODE_DEFAULT = 'builtin' as const;
 export const DIALOG_MECHANISM_DEFAULT = 'native_dialog' as const;
 

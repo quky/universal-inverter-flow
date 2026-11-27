@@ -196,6 +196,74 @@ async function verifyEditorInBrowser(browserName, executablePath, baseUrl, captu
     assert.equal(preservedUnknown, true, `${browserName}: Unknown YAML keys must be preserved & surfaced`);
     if (captureScreenshots) await savePng(editorLoc, 'editor_09_advanced.png');
 
+    // 9B. Adapter Mode Advanced Diagnostics toggle, EN label/help text, explicit YAML init & unknown key preservation
+    const adapterAdv = await page.evaluate(async () => {
+      const ed = document.querySelector('universal-inverter-flow-editor');
+      const card = document.querySelector('universal-inverter-flow');
+      const chkSelector = 'input[data-config-path="advanced.show_advanced_diagnostics"]';
+      const chk = ed.shadowRoot.querySelector(chkSelector);
+      const label = ed.shadowRoot.querySelector('label[for="field-adv_diagnostics"]');
+      const help = label?.closest('.field')?.querySelector('.field-help')?.textContent ?? '';
+      const initialChecked = chk?.checked ?? null;
+
+      // Toggle ON
+      chk.checked = true;
+      chk.dispatchEvent(new Event('change', { bubbles: true }));
+      await ed.updateComplete;
+      await card.updateComplete;
+      const statsOn = window.__uifEditorHarness.getStats();
+      const vmOn = card.getViewModel();
+
+      // Toggle OFF
+      chk.checked = false;
+      chk.dispatchEvent(new Event('change', { bubbles: true }));
+      await ed.updateComplete;
+      await card.updateComplete;
+      const statsOff = window.__uifEditorHarness.getStats();
+      const vmOff = card.getViewModel();
+
+      // Explicit YAML initialization (show_advanced_diagnostics: true)
+      const explicitCfg = structuredClone(statsOff.config);
+      explicitCfg.advanced = { ...(explicitCfg.advanced ?? {}), show_advanced_diagnostics: true };
+      window.__uifEditorHarness.setConfig(explicitCfg);
+      window.__uifEditorHarness.expandSection('advanced');
+      await ed.updateComplete;
+      await card.updateComplete;
+      const chkExplicit = ed.shadowRoot.querySelector(chkSelector);
+      return {
+        exists: Boolean(chk),
+        initialChecked,
+        labelText: label?.textContent ?? '',
+        helpText: help,
+        onVal: statsOn.config.advanced?.show_advanced_diagnostics,
+        onAdapter: statsOn.config.adapter_instance,
+        onCustom: statsOn.config.custom_dashboard_tag,
+        onCardMod: statsOn.config.card_mod?.style,
+        onVm: vmOn?.showAdvancedDiagnostics,
+        offVal: statsOff.config.advanced?.show_advanced_diagnostics,
+        offCustom: statsOff.config.custom_dashboard_tag,
+        offCardMod: statsOff.config.card_mod?.style,
+        offVm: vmOff?.showAdvancedDiagnostics,
+        explicitChecked: chkExplicit?.checked ?? null,
+        explicitVm: card.getViewModel()?.showAdvancedDiagnostics,
+      };
+    });
+    assert.equal(adapterAdv.exists, true, `${browserName}: Adapter Advanced Diagnostics checkbox must render`);
+    assert.equal(adapterAdv.initialChecked, false, `${browserName}: Omitted key must leave checkbox unchecked`);
+    assert.ok(adapterAdv.labelText.includes('Show Advanced Diagnostics'));
+    assert.ok(adapterAdv.helpText.includes('internal confirmation diagnostics') && adapterAdv.helpText.includes('DC bus voltages'));
+    assert.equal(adapterAdv.onVal, true);
+    assert.equal(adapterAdv.onVm, true);
+    assert.equal(adapterAdv.onAdapter, 'uf_anenji_main');
+    assert.equal(adapterAdv.onCustom, 'workshop-wallpanel');
+    assert.equal(adapterAdv.onCardMod, 'ha-card { box-shadow: none; }');
+    assert.equal(adapterAdv.offVal, false);
+    assert.equal(adapterAdv.offVm, false);
+    assert.equal(adapterAdv.offCustom, 'workshop-wallpanel');
+    assert.equal(adapterAdv.offCardMod, 'ha-card { box-shadow: none; }');
+    assert.equal(adapterAdv.explicitChecked, true, `${browserName}: Explicit YAML true must initialize checkbox checked`);
+    assert.equal(adapterAdv.explicitVm, true);
+
     // 10. Validation & unavailable entity warnings + one-click conflict fix verification
     await page.evaluate(() => {
       window.__uifEditorHarness.applyPreset('manual_double_confirm');
@@ -252,6 +320,240 @@ async function verifyEditorInBrowser(browserName, executablePath, baseUrl, captu
     assert.equal(spanishCheck, true, `${browserName}: Spanish editor localization must render`);
     if (captureScreenshots) await savePng(editorLoc, 'editor_12_spanish.png');
 
+    // 12B. Spanish Advanced Diagnostics label and help text
+    await page.evaluate(() => window.__uifEditorHarness.expandSection('advanced'));
+    await page.waitForTimeout(80);
+    const spanishAdv = await page.evaluate(() => {
+      const ed = document.querySelector('universal-inverter-flow-editor');
+      const chk = ed.shadowRoot.querySelector('input[data-config-path="advanced.show_advanced_diagnostics"]');
+      const label = ed.shadowRoot.querySelector('label[for="field-adv_diagnostics"]');
+      const help = label?.closest('.field')?.querySelector('.field-help')?.textContent ?? '';
+      return {
+        exists: Boolean(chk),
+        checked: chk?.checked ?? null,
+        label: label?.textContent ?? '',
+        help,
+      };
+    });
+    assert.equal(spanishAdv.exists, true, `${browserName}: Spanish Advanced Diagnostics checkbox must render`);
+    assert.equal(spanishAdv.checked, false);
+    assert.ok(spanishAdv.label.includes('Mostrar diagnóstico avanzado'), `${browserName}: Unexpected Spanish label "${spanishAdv.label}"`);
+    assert.ok(
+      spanishAdv.help.includes('diagnósticos internos de confirmación') && spanishAdv.help.includes('voltajes del bus CC'),
+      `${browserName}: Unexpected Spanish help text "${spanishAdv.help}"`,
+    );
+
+    // 13. Manual Mode Advanced Diagnostics, field/unknown key preservation, grid hysteresis controls, and live grid pill
+    const manualFlow = await page.evaluate(async () => {
+      window.__uifEditorHarness.applyPreset('manual_balanced');
+      const baseStats = window.__uifEditorHarness.getStats();
+      const customCfg = structuredClone(baseStats.config);
+      delete customCfg.advanced;
+      customCfg.custom_manual_tag = 'preserve-manual-key';
+      customCfg.grid = {
+        ...customCfg.grid,
+        confirmation_mode: 'frontend_hysteresis',
+        hysteresis: {
+          enter_w: 150,
+          exit_w: 75,
+          import_confirm_s: 6,
+          export_confirm_s: 30,
+        },
+      };
+      window.__uifEditorHarness.setConfig(customCfg);
+      window.__uifEditorHarness.expandSection('advanced');
+
+      const ed = document.querySelector('universal-inverter-flow-editor');
+      const card = document.querySelector('universal-inverter-flow');
+      await ed.updateComplete;
+      await card.updateComplete;
+
+      const chkSel = 'input[data-config-path="advanced.show_advanced_diagnostics"]';
+      const chk = ed.shadowRoot.querySelector(chkSel);
+      const omittedChecked = chk?.checked ?? null;
+
+      chk.checked = true;
+      chk.dispatchEvent(new Event('change', { bubbles: true }));
+      await ed.updateComplete;
+      const statsOn = window.__uifEditorHarness.getStats();
+
+      chk.checked = false;
+      chk.dispatchEvent(new Event('change', { bubbles: true }));
+      await ed.updateComplete;
+      const statsOff = window.__uifEditorHarness.getStats();
+
+      // Explicit YAML true check in Manual mode
+      const explicitManual = structuredClone(statsOff.config);
+      explicitManual.advanced = { ...(explicitManual.advanced ?? {}), show_advanced_diagnostics: true };
+      window.__uifEditorHarness.setConfig(explicitManual);
+      window.__uifEditorHarness.expandSection('advanced');
+      await ed.updateComplete;
+      const explicitManualChecked = ed.shadowRoot.querySelector(chkSel)?.checked ?? null;
+
+      // Switch to Grid section and verify hysteresis controls + retained values + live grid pill
+      window.__uifEditorHarness.expandSection('grid');
+      await ed.updateComplete;
+
+      const readHystValues = () => ({
+        visible: Boolean(ed.shadowRoot.querySelector('[data-testid="grid-hysteresis-controls"]')),
+        enterW: ed.shadowRoot.querySelector('input[data-config-path="grid.hysteresis.enter_w"]')?.value ?? null,
+        exitW: ed.shadowRoot.querySelector('input[data-config-path="grid.hysteresis.exit_w"]')?.value ?? null,
+        impS: ed.shadowRoot.querySelector('input[data-config-path="grid.hysteresis.import_confirm_s"]')?.value ?? null,
+        expS: ed.shadowRoot.querySelector('input[data-config-path="grid.hysteresis.export_confirm_s"]')?.value ?? null,
+      });
+
+      const hystInitial = readHystValues();
+      const pillImp = ed.shadowRoot.querySelector('[data-testid="grid-live-pill"]')?.textContent ?? '';
+
+      window.__uifEditorHarness.setGridPowerW(-350);
+      await ed.updateComplete;
+      await card.updateComplete;
+      const pillExp = ed.shadowRoot.querySelector('[data-testid="grid-live-pill"]')?.textContent ?? '';
+      window.__uifEditorHarness.setGridPowerW(420);
+      await ed.updateComplete;
+
+      const confirmSel = ed.shadowRoot.querySelector('select[data-config-path="grid.confirmation_mode"]');
+      confirmSel.value = 'none';
+      confirmSel.dispatchEvent(new Event('change', { bubbles: true }));
+      await ed.updateComplete;
+      const hystWhenImmediate = readHystValues();
+
+      confirmSel.value = 'frontend_hysteresis';
+      confirmSel.dispatchEvent(new Event('change', { bubbles: true }));
+      await ed.updateComplete;
+      const hystRestored = readHystValues();
+
+      return {
+        exists: Boolean(chk),
+        omittedChecked,
+        onVal: statsOn.config.advanced?.show_advanced_diagnostics,
+        offVal: statsOff.config.advanced?.show_advanced_diagnostics,
+        preservedSolar: statsOff.config.solar?.power_entity,
+        preservedUnknown: statsOff.config.custom_manual_tag,
+        preservedHyst: statsOff.config.grid?.hysteresis,
+        explicitManualChecked,
+        hystInitial,
+        pillImp,
+        pillExp,
+        hystWhenImmediate,
+        hystRestored,
+      };
+    });
+    assert.equal(manualFlow.exists, true);
+    assert.equal(manualFlow.omittedChecked, false);
+    assert.equal(manualFlow.onVal, true);
+    assert.equal(manualFlow.offVal, false);
+    assert.equal(manualFlow.preservedSolar, 'sensor.custom_solar_total');
+    assert.equal(manualFlow.preservedUnknown, 'preserve-manual-key');
+    assert.deepEqual(manualFlow.preservedHyst, {
+      enter_w: 150,
+      exit_w: 75,
+      import_confirm_s: 6,
+      export_confirm_s: 30,
+    });
+    assert.equal(manualFlow.explicitManualChecked, true);
+    assert.deepEqual(manualFlow.hystInitial, {
+      visible: true,
+      enterW: '150',
+      exitW: '75',
+      impS: '6',
+      expS: '30',
+    });
+    assert.ok(manualFlow.pillImp.includes('420 W') && manualFlow.pillImp.includes('Import'));
+    assert.ok(manualFlow.pillExp.includes('-350 W') && manualFlow.pillExp.includes('Export'));
+    assert.equal(manualFlow.hystWhenImmediate.visible, false, `${browserName}: Hysteresis inputs must hide when confirmation_mode is none`);
+    assert.deepEqual(manualFlow.hystRestored, {
+      visible: true,
+      enterW: '150',
+      exitW: '75',
+      impS: '6',
+      expS: '30',
+    });
+
+    // 14. Independent Advanced Diagnostics settings across two card instances
+    const multiIsolation = await page.evaluate(async () => {
+      const wrap = document.createElement('div');
+      document.body.appendChild(wrap);
+      const cardA = document.createElement('universal-inverter-flow');
+      const cardB = document.createElement('universal-inverter-flow');
+      const baseHass = structuredClone(document.querySelector('universal-inverter-flow').hass);
+      baseHass.states['binary_sensor.uf_anenji_main_alarm_source_disagreement'] = {
+        entity_id: 'binary_sensor.uf_anenji_main_alarm_source_disagreement',
+        state: 'on',
+        attributes: { disagreement_reasons: ['legacy_aggregate_on_with_live_faults_ok'] },
+      };
+
+      const cfgA = {
+        type: 'custom:universal-inverter-flow',
+        mode: 'adapter',
+        adapter_instance: 'uf_anenji_main',
+      };
+      const cfgB = {
+        type: 'custom:universal-inverter-flow',
+        mode: 'adapter',
+        adapter_instance: 'uf_anenji_main',
+        advanced: { show_advanced_diagnostics: true },
+      };
+
+      cardA.setConfig(cfgA);
+      cardB.setConfig(cfgB);
+      cardA.hass = baseHass;
+      cardB.hass = baseHass;
+      wrap.append(cardA, cardB);
+      await Promise.all([cardA.updateComplete, cardB.updateComplete]);
+
+      const readRowIds = (card, target) => {
+        card.shadowRoot.querySelector(`[data-hit-target="${target}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        const dlg = card.shadowRoot.querySelector('dialog.uif-popup-dialog');
+        const ids = Array.from(dlg.querySelectorAll('[data-row-id]')).map((r) => r.getAttribute('data-row-id'));
+        card.closePopup();
+        return ids;
+      };
+
+      const initialA = {
+        vmAdv: cardA.getViewModel()?.showAdvancedDiagnostics,
+        grid: readRowIds(cardA, 'grid'),
+        alarm: readRowIds(cardA, 'alarm'),
+      };
+      const initialB = {
+        vmAdv: cardB.getViewModel()?.showAdvancedDiagnostics,
+        grid: readRowIds(cardB, 'grid'),
+        alarm: readRowIds(cardB, 'alarm'),
+      };
+
+      cardA.setConfig({ ...cfgA, advanced: { show_advanced_diagnostics: true } });
+      cardB.setConfig({ ...cfgB, advanced: { show_advanced_diagnostics: false } });
+      await Promise.all([cardA.updateComplete, cardB.updateComplete]);
+
+      const swappedA = {
+        vmAdv: cardA.getViewModel()?.showAdvancedDiagnostics,
+        grid: readRowIds(cardA, 'grid'),
+        alarm: readRowIds(cardA, 'alarm'),
+      };
+      const swappedB = {
+        vmAdv: cardB.getViewModel()?.showAdvancedDiagnostics,
+        grid: readRowIds(cardB, 'grid'),
+        alarm: readRowIds(cardB, 'alarm'),
+      };
+
+      wrap.remove();
+      return { initialA, initialB, swappedA, swappedB };
+    });
+    assert.equal(multiIsolation.initialA.vmAdv, false);
+    assert.equal(multiIsolation.initialA.grid.includes('grid_owner'), false);
+    assert.equal(multiIsolation.initialA.alarm.includes('alm_disagree'), false);
+    assert.equal(multiIsolation.initialA.alarm.includes('hist_prov'), false);
+    assert.equal(multiIsolation.initialB.vmAdv, true);
+    assert.equal(multiIsolation.initialB.grid.includes('grid_owner'), true);
+    assert.equal(multiIsolation.initialB.alarm.includes('alm_disagree'), true);
+    assert.equal(multiIsolation.initialB.alarm.includes('hist_prov'), true);
+    assert.equal(multiIsolation.swappedA.vmAdv, true);
+    assert.equal(multiIsolation.swappedA.grid.includes('grid_owner'), true);
+    assert.equal(multiIsolation.swappedA.alarm.includes('hist_prov'), true);
+    assert.equal(multiIsolation.swappedB.vmAdv, false);
+    assert.equal(multiIsolation.swappedB.grid.includes('grid_owner'), false);
+    assert.equal(multiIsolation.swappedB.alarm.includes('hist_prov'), false);
+
     // Mock ha-selector toggle sanity test in browser
     await page.click('#mockHaSelectorToggle');
     await page.evaluate(() => window.__uifEditorHarness.expandSection('solar'));
@@ -263,7 +565,20 @@ async function verifyEditorInBrowser(browserName, executablePath, baseUrl, captu
     assert.equal(hasMockHaSelector, true, `${browserName}: Native ha-selector delegation must activate when ha-selector is defined`);
 
     assert.equal(errors.length, 0, `${browserName} console/page errors: ${errors.join(' | ')}`);
+    const summary = {
+      browser: browserName,
+      existing12Sections: 'PASS',
+      adapterAdvancedToggleAndYaml: 'PASS',
+      manualAdvancedToggleAndYaml: 'PASS',
+      enAndEsLabelsAndHelp: 'PASS',
+      unknownKeyAndFieldPreservation: 'PASS',
+      gridHysteresisControlsAndRetention: 'PASS',
+      liveGridIndicator: 'PASS',
+      twoCardInstanceIsolation: 'PASS',
+      consoleErrors: errors.length,
+    };
     console.log(`[PASS] ${browserName} editor browser verification`);
+    return summary;
   } finally {
     await browser.close();
   }
@@ -273,8 +588,9 @@ async function main() {
   fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
   const { server, baseUrl } = await startStaticServer();
   try {
-    await verifyEditorInBrowser('Chrome', CHROME_PATH, baseUrl, true);
-    await verifyEditorInBrowser('Edge', EDGE_PATH, baseUrl, false);
+    const chrome = await verifyEditorInBrowser('Chrome', CHROME_PATH, baseUrl, true);
+    const edge = await verifyEditorInBrowser('Edge', EDGE_PATH, baseUrl, false);
+    console.log(JSON.stringify({ chrome, edge }, null, 2));
   } finally {
     server.close();
   }

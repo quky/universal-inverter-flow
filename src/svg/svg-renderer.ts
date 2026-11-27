@@ -54,6 +54,7 @@ export interface PersistentSvgRefs {
   readonly homeVoltText: SVGTextElement;
   readonly homePowText: SVGTextElement;
   readonly hitCircles: Record<HitTargetId, SVGCircleElement>;
+  readonly alarmFocusRing: SVGCircleElement;
 }
 
 function el<K extends keyof SVGElementTagNameMap>(
@@ -451,6 +452,15 @@ export function createPersistentSvg(
     inverter: makeHit('inverter', SVG_CONSTANTS.X_C, SVG_CONSTANTS.Y_C + SVG_CONSTANTS.SHIFT_Y, SVG_CONSTANTS.HIT_R_DC),
     alarm: makeHit('alarm', SVG_CONSTANTS.LINK_X, SVG_CONSTANTS.LINK_Y, SVG_CONSTANTS.HIT_R_LINK),
   };
+  const alarmFocusRing = el('circle', {
+    cx: SVG_CONSTANTS.LINK_X,
+    cy: SVG_CONSTANTS.LINK_Y,
+    r: SVG_CONSTANTS.LINK_FOCUS_R,
+    'pointer-events': 'none',
+    'aria-hidden': 'true',
+    class: 'uif-alarm-focus-ring',
+  });
+  hitLayer.append(alarmFocusRing);
   rootSvg.append(hitLayer);
 
   return {
@@ -477,6 +487,7 @@ export function createPersistentSvg(
     homeVoltText,
     homePowText,
     hitCircles,
+    alarmFocusRing,
   };
 }
 

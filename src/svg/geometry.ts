@@ -18,7 +18,7 @@ export const SVG_CONSTANTS = {
   R_NODE: 10.6,
   R_DC: 14.0,
   LINK_X: 90,
-  LINK_Y: 5.5,
+  LINK_Y: 7.5,
   LINK_R: 3.1,
   ICON_SCALE: 0.85,
   TOP_DROP: -2,
@@ -30,6 +30,7 @@ export const SVG_CONSTANTS = {
   HIT_R_NODE: 14.3,
   HIT_R_DC: 13.5,
   HIT_R_LINK: 6.7,
+  LINK_FOCUS_R: 4.6,
 } as const;
 
 export const COLORS = {

@@ -345,7 +345,7 @@ function buildBatterySections(
       tone: b.temperature.status === 'valid' ? 'normal' : 'muted',
     });
   }
-  if (diag.activeSource) {
+  if (vm.showAdvancedDiagnostics && diag.activeSource) {
     rows.push({
       id: 'bat_source',
       label: t('popups.rows.battery_source', loc),
@@ -462,7 +462,10 @@ function buildGridSections(
   return [
     { title: t('popups.sections.grid_power', loc), rows: powerRows },
     { title: t('popups.sections.grid_phases', loc), rows: phaseRows.length > 1 ? phaseRows : [] },
-    { title: t('popups.sections.grid_sm', loc), rows: compactRows(smItems) },
+    {
+      title: t('popups.sections.grid_sm', loc),
+      rows: vm.showAdvancedDiagnostics ? compactRows(smItems) : [],
+    },
   ];
 }
 
@@ -614,17 +617,22 @@ function buildInverterSections(
       : null,
   ]);
 
-  const busRows = compactRows([
-    maybeSlotRow('bus_pos', t('popups.rows.bus_pos', loc), inv.busPosVoltageV, fmtV, loc),
-    maybeSlotRow('bus_neg', t('popups.rows.bus_neg', loc), inv.busNegVoltageV, fmtV, loc),
-    maybeSlotRow('rated_w', t('popups.rows.rated_power', loc), inv.ratedPowerW, fmtW, loc),
-  ]);
+  const adv = vm.showAdvancedDiagnostics;
+  const ratedRow = maybeSlotRow('rated_w', t('popups.rows.rated_power', loc), inv.ratedPowerW, fmtW, loc);
+  const busRows = adv
+    ? compactRows([
+      maybeSlotRow('bus_pos', t('popups.rows.bus_pos', loc), inv.busPosVoltageV, fmtV, loc),
+      maybeSlotRow('bus_neg', t('popups.rows.bus_neg', loc), inv.busNegVoltageV, fmtV, loc),
+      ratedRow,
+    ])
+    : [];
 
   const deviceItems: Array<PopupRow | null> = [
+    ...(adv ? [] : [ratedRow]),
     maybeTextSlotRow('serial', t('popups.rows.serial_number', loc), inv.serialNumber, loc),
     maybeTextSlotRow('firmware', t('popups.rows.firmware', loc), inv.firmwareVersion, loc),
   ];
-  if (inv.hardwareInfo) {
+  if (adv && inv.hardwareInfo) {
     const parts = [
       inv.hardwareInfo.hwverM1 ? `M1:${inv.hardwareInfo.hwverM1}` : null,
       inv.hardwareInfo.hwverM2 ? `M2:${inv.hardwareInfo.hwverM2}` : null,
@@ -657,6 +665,8 @@ function buildAlarmSections(
   na: string,
 ): PopupSection[] {
   const a = vm.alarm;
+  const adv = vm.showAdvancedDiagnostics;
+  const isActiveFault = a.liveAlarmActive === 'on';
 
   const liveRows: PopupRow[] = [
     {
@@ -664,30 +674,30 @@ function buildAlarmSections(
       label: t('popups.rows.alarm_status', loc),
       value: a.displayLabel,
       entityId: map.inverter.alarmActiveEntity,
-      tone: a.liveAlarmActive === 'on' ? 'fault' : a.liveAlarmActive === 'off' ? 'ok' : 'warn',
+      tone: isActiveFault ? 'fault' : a.liveAlarmActive === 'off' ? 'ok' : 'warn',
     },
     {
       id: 'alm_summary',
       label: t('popups.rows.alarm_summary', loc),
       value: localizeAlarmSummary(a.alarmSummary, loc),
       entityId: map.inverter.alarmSummaryEntity ?? map.inverter.alarmActiveEntity,
-      tone: a.liveAlarmActive === 'on' ? 'fault' : 'normal',
+      tone: isActiveFault ? 'fault' : 'normal',
     },
   ];
-  if (a.alarmClassification && a.alarmClassification !== a.liveAlarmActive) {
+  if (a.alarmClassification && a.alarmClassification !== a.liveAlarmActive && (isActiveFault || adv)) {
     const localizedClass = localizeAlarmClassification(a.alarmClassification, loc);
     liveRows.push({
       id: 'alm_class',
       label: t('popups.rows.alarm_classification', loc),
       value: localizedClass,
       entityId: map.inverter.alarmActiveEntity,
-      note: localizedClass !== a.alarmClassification
+      note: adv && localizedClass !== a.alarmClassification
         ? `${t('popups.rows.raw_identifier_prefix', loc)}: ${a.alarmClassification}`
         : undefined,
       multiline: true,
     });
   }
-  if (map.inverter.alarmCodeEntity || a.alarmCode !== undefined) {
+  if ((map.inverter.alarmCodeEntity || a.alarmCode !== undefined) && (isActiveFault || adv)) {
     liveRows.push({
       id: 'alm_code',
       label: t('popups.rows.alarm_code', loc),
@@ -700,122 +710,126 @@ function buildAlarmSections(
 
   // Diagnostic disagreement & raw status rows (never misrepresented as confirmed active fault)
   const diagRows: PopupRow[] = [];
-  if (map.inverter.alarmDisagreementEntity || a.sourceDisagreement) {
-    diagRows.push({
-      id: 'alm_disagree',
-      label: t('popups.rows.alarm_disagreement', loc),
-      value: a.sourceDisagreement
-        ? t('popups.states.disagreement_yes', loc)
-        : t('popups.states.disagreement_no', loc),
-      entityId: map.inverter.alarmDisagreementEntity,
-      tone: a.sourceDisagreement ? 'warn' : 'ok',
-      multiline: a.sourceDisagreement,
-    });
-  }
-  if (a.disagreementReasons.length > 0) {
-    const localizedReasons = a.disagreementReasons.map((r) => localizeDisagreementReason(r, loc));
-    const hasRawDifference = localizedReasons.some((val, idx) => val !== a.disagreementReasons[idx]);
-    diagRows.push({
-      id: 'alm_reasons',
-      label: t('popups.rows.alarm_disagreement_reasons', loc),
-      value: localizedReasons.join('; '),
-      entityId: map.inverter.alarmDisagreementEntity,
-      tone: 'warn',
-      note: hasRawDifference
-        ? `${t('popups.rows.raw_identifier_prefix', loc)}: ${a.disagreementReasons.join(', ')}`
-        : undefined,
-      multiline: true,
-    });
-  }
-  if (a.rawFaultAlarm !== undefined || a.alarmWord3Raw !== undefined) {
-    const rawParts = [
-      a.rawFaultAlarm !== undefined ? `fault_alarm=${a.rawFaultAlarm}` : null,
-      a.rawAlarmFlag !== undefined ? `flag=${a.rawAlarmFlag}` : null,
-      a.alarmWord3Raw !== undefined ? `word3=${String(a.alarmWord3Raw)}` : null,
-    ].filter(Boolean);
-    diagRows.push({
-      id: 'alm_raw',
-      label: t('popups.rows.alarm_raw_bits', loc),
-      value: rawParts.join(' | '),
-      entityId: map.inverter.alarmActiveEntity,
-      tone: 'muted',
-      multiline: true,
-    });
+  if (adv) {
+    if (map.inverter.alarmDisagreementEntity || a.sourceDisagreement) {
+      diagRows.push({
+        id: 'alm_disagree',
+        label: t('popups.rows.alarm_disagreement', loc),
+        value: a.sourceDisagreement
+          ? t('popups.states.disagreement_yes', loc)
+          : t('popups.states.disagreement_no', loc),
+        entityId: map.inverter.alarmDisagreementEntity,
+        tone: a.sourceDisagreement ? 'warn' : 'ok',
+        multiline: a.sourceDisagreement,
+      });
+    }
+    if (a.disagreementReasons.length > 0) {
+      const localizedReasons = a.disagreementReasons.map((r) => localizeDisagreementReason(r, loc));
+      const hasRawDifference = localizedReasons.some((val, idx) => val !== a.disagreementReasons[idx]);
+      diagRows.push({
+        id: 'alm_reasons',
+        label: t('popups.rows.alarm_disagreement_reasons', loc),
+        value: localizedReasons.join('; '),
+        entityId: map.inverter.alarmDisagreementEntity,
+        tone: 'warn',
+        note: hasRawDifference
+          ? `${t('popups.rows.raw_identifier_prefix', loc)}: ${a.disagreementReasons.join(', ')}`
+          : undefined,
+        multiline: true,
+      });
+    }
+    if (a.rawFaultAlarm !== undefined || a.alarmWord3Raw !== undefined) {
+      const rawParts = [
+        a.rawFaultAlarm !== undefined ? `fault_alarm=${a.rawFaultAlarm}` : null,
+        a.rawAlarmFlag !== undefined ? `flag=${a.rawAlarmFlag}` : null,
+        a.alarmWord3Raw !== undefined ? `word3=${String(a.alarmWord3Raw)}` : null,
+      ].filter(Boolean);
+      diagRows.push({
+        id: 'alm_raw',
+        label: t('popups.rows.alarm_raw_bits', loc),
+        value: rawParts.join(' | '),
+        entityId: map.inverter.alarmActiveEntity,
+        tone: 'muted',
+        multiline: true,
+      });
+    }
   }
 
   // Historical fault section with explicit UF-03-ALARM-R4 non-blocking provenance
   const histRows: PopupRow[] = [];
-  if (map.inverter.faultCountEntity) {
-    histRows.push({
-      id: 'hist_cnt',
-      label: t('popups.rows.fault_count', loc),
-      value:
-        a.faultRecordCount.status === 'valid' && a.faultRecordCount.value !== null
-          ? String(Math.round(a.faultRecordCount.value))
-          : na,
-      entityId: map.inverter.faultCountEntity,
-      tone: 'muted',
-    });
-  }
-  if (map.inverter.faultPointerEntity) {
-    histRows.push({
-      id: 'hist_ptr',
-      label: t('popups.rows.fault_pointer', loc),
-      value:
-        a.faultRecordPointer.status === 'valid' && a.faultRecordPointer.value !== null
-          ? String(Math.round(a.faultRecordPointer.value))
-          : na,
-      entityId: map.inverter.faultPointerEntity,
-      tone: 'muted',
-    });
-  }
-  if (a.historicalFaultText) {
-    histRows.push({
-      id: 'hist_text',
-      label: t('popups.rows.historical_fault_text', loc),
-      value: a.historicalFaultText,
-      entityId: map.inverter.alarmCodeEntity ?? map.inverter.alarmActiveEntity,
-      tone: 'muted',
-      multiline: true,
-    });
-  }
-  if (a.historicalFaultLatest) {
-    histRows.push({
-      id: 'hist_raw',
-      label: t('popups.rows.historical_fault_raw', loc),
-      value: a.historicalFaultLatest,
-      entityId: map.inverter.alarmCodeEntity,
-      tone: 'muted',
-      multiline: true,
-    });
-  }
-  if (
-    a.historicalFaultText ||
-    a.historicalFaultLatest ||
-    a.historicalProvenance ||
-    a.isReconstructedFromLiveTelemetry !== undefined
-  ) {
-    const provenanceDesc =
-      a.isReconstructedFromLiveTelemetry || a.readsInverterFaultMemory === false
-        ? t('popups.states.provenance_reconstructed', loc)
-        : t('popups.states.provenance_nonblocking', loc);
-    const localizedProv = a.historicalProvenance
-      ? localizeProvenanceCode(a.historicalProvenance, loc)
-      : undefined;
-    const preserveRawProvNote =
-      a.historicalProvenance && localizedProv && localizedProv !== a.historicalProvenance
-        ? `${t('popups.rows.raw_identifier_prefix', loc)}: ${a.historicalProvenance}`
+  if (adv) {
+    if (map.inverter.faultCountEntity) {
+      histRows.push({
+        id: 'hist_cnt',
+        label: t('popups.rows.fault_count', loc),
+        value:
+          a.faultRecordCount.status === 'valid' && a.faultRecordCount.value !== null
+            ? String(Math.round(a.faultRecordCount.value))
+            : na,
+        entityId: map.inverter.faultCountEntity,
+        tone: 'muted',
+      });
+    }
+    if (map.inverter.faultPointerEntity) {
+      histRows.push({
+        id: 'hist_ptr',
+        label: t('popups.rows.fault_pointer', loc),
+        value:
+          a.faultRecordPointer.status === 'valid' && a.faultRecordPointer.value !== null
+            ? String(Math.round(a.faultRecordPointer.value))
+            : na,
+        entityId: map.inverter.faultPointerEntity,
+        tone: 'muted',
+      });
+    }
+    if (a.historicalFaultText) {
+      histRows.push({
+        id: 'hist_text',
+        label: t('popups.rows.historical_fault_text', loc),
+        value: a.historicalFaultText,
+        entityId: map.inverter.alarmCodeEntity ?? map.inverter.alarmActiveEntity,
+        tone: 'muted',
+        multiline: true,
+      });
+    }
+    if (a.historicalFaultLatest) {
+      histRows.push({
+        id: 'hist_raw',
+        label: t('popups.rows.historical_fault_raw', loc),
+        value: a.historicalFaultLatest,
+        entityId: map.inverter.alarmCodeEntity,
+        tone: 'muted',
+        multiline: true,
+      });
+    }
+    if (
+      a.historicalFaultText ||
+      a.historicalFaultLatest ||
+      a.historicalProvenance ||
+      a.isReconstructedFromLiveTelemetry !== undefined
+    ) {
+      const provenanceDesc =
+        a.isReconstructedFromLiveTelemetry || a.readsInverterFaultMemory === false
+          ? t('popups.states.provenance_reconstructed', loc)
+          : t('popups.states.provenance_nonblocking', loc);
+      const localizedProv = a.historicalProvenance
+        ? localizeProvenanceCode(a.historicalProvenance, loc)
         : undefined;
-    histRows.push({
-      id: 'hist_prov',
-      label: t('popups.rows.historical_provenance', loc),
-      value: localizedProv
-        ? `${localizedProv} — ${provenanceDesc}`
-        : provenanceDesc,
-      note: preserveRawProvNote,
-      tone: 'muted',
-      multiline: true,
-    });
+      const preserveRawProvNote =
+        a.historicalProvenance && localizedProv && localizedProv !== a.historicalProvenance
+          ? `${t('popups.rows.raw_identifier_prefix', loc)}: ${a.historicalProvenance}`
+          : undefined;
+      histRows.push({
+        id: 'hist_prov',
+        label: t('popups.rows.historical_provenance', loc),
+        value: localizedProv
+          ? `${localizedProv} — ${provenanceDesc}`
+          : provenanceDesc,
+        note: preserveRawProvNote,
+        tone: 'muted',
+        multiline: true,
+      });
+    }
   }
 
   return [

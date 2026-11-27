@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UniversalInverterFlowCard, registerCustomCard } from '../../src/index';
 import { CHEVRON_UNIT_PATH, buildChevronPath } from '../../src/svg/chevron-shape';
-import { CHANNEL_LUTS, sampleCurveAtFraction } from '../../src/svg/geometry';
+import { CHANNEL_LUTS, SVG_CONSTANTS, sampleCurveAtFraction } from '../../src/svg/geometry';
 import type { HomeAssistant } from '../../src/types/hass';
 
 function buildFullAdapterHass(overrides: Record<string, string> = {}): HomeAssistant {
@@ -229,5 +229,69 @@ describe('SVG Geometry, Native Chevrons & Persistent Renderer', () => {
     await card.updateComplete;
     const restoredD = card.shadowRoot!.querySelector('[data-channel-chevrons="battery"] path')!.getAttribute('d');
     expect(restoredD).toBe(CHEVRON_UNIT_PATH);
+  });
+
+  it('UIF-SRNE-02Q-R2: keeps alarm hit target & dedicated focus ring inside SVG viewBox without altering other 5 targets or alarm blink', async () => {
+    expect(SVG_CONSTANTS.LINK_X).toBe(90);
+    expect(SVG_CONSTANTS.LINK_Y).toBe(7.5);
+    expect(SVG_CONSTANTS.LINK_R).toBe(3.1);
+    expect(SVG_CONSTANTS.HIT_R_LINK).toBe(6.7);
+    expect(SVG_CONSTANTS.LINK_FOCUS_R).toBe(4.6);
+    expect(SVG_CONSTANTS.LINK_Y - SVG_CONSTANTS.HIT_R_LINK).toBeGreaterThanOrEqual(0);
+    expect(SVG_CONSTANTS.LINK_Y - (SVG_CONSTANTS.LINK_FOCUS_R + 0.35)).toBeGreaterThan(0);
+
+    registerCustomCard();
+    const card = new UniversalInverterFlowCard();
+    card.setConfig({
+      type: 'custom:universal-inverter-flow',
+      mode: 'adapter',
+      adapter_instance: 'uf_anenji_main',
+    });
+    card.hass = buildFullAdapterHass({ 'binary_sensor.uf_anenji_main_alarm_active': 'on' });
+    document.body.appendChild(card);
+    await card.updateComplete;
+
+    const svg = card.shadowRoot!.querySelector('svg.uif-svg')!;
+    const alarmHit = svg.querySelector('[data-hit-target="alarm"]')!;
+    const focusRing = svg.querySelector('.uif-alarm-focus-ring')!;
+    expect(alarmHit.getAttribute('cx')).toBe('90');
+    expect(alarmHit.getAttribute('cy')).toBe('7.5');
+    expect(alarmHit.getAttribute('r')).toBe('6.7');
+
+    // Dedicated focus ring is immediately adjacent sibling, non-interactive, and excluded from accessibility tree
+    expect(alarmHit.nextElementSibling).toBe(focusRing);
+    expect(focusRing.getAttribute('cx')).toBe('90');
+    expect(focusRing.getAttribute('cy')).toBe('7.5');
+    expect(focusRing.getAttribute('r')).toBe('4.6');
+    expect(focusRing.getAttribute('pointer-events')).toBe('none');
+    expect(focusRing.getAttribute('aria-hidden')).toBe('true');
+    expect(focusRing.hasAttribute('tabindex')).toBe(false);
+    expect(focusRing.hasAttribute('role')).toBe(false);
+
+    // Other 5 hit targets remain unchanged
+    expect(svg.querySelector('[data-hit-target="solar"]')!.getAttribute('r')).toBe('14.3');
+    expect(svg.querySelector('[data-hit-target="grid"]')!.getAttribute('r')).toBe('14.3');
+    expect(svg.querySelector('[data-hit-target="battery"]')!.getAttribute('r')).toBe('14.3');
+    expect(svg.querySelector('[data-hit-target="home"]')!.getAttribute('r')).toBe('14.3');
+    expect(svg.querySelector('[data-hit-target="inverter"]')!.getAttribute('r')).toBe('13.5');
+
+    // Active alarm blinking classes still applied to link badge + arcs
+    const linkGroup = Array.from(svg.querySelectorAll('g[transform]')).find(
+      (g) => g.getAttribute('transform') === 'translate(90 7.5)',
+    )!;
+    expect(linkGroup).toBeDefined();
+    expect(linkGroup.querySelector('circle')!.classList.contains('is-alarm')).toBe(true);
+    expect(linkGroup.querySelectorAll('path.is-alarm')).toHaveLength(2);
+
+    // Enter / Space activation works on alarm target
+    const hits: string[] = [];
+    card.addEventListener('uif-hit-target', (ev) => {
+      hits.push((ev as CustomEvent<{ target: string }>).detail.target);
+    });
+    alarmHit.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    card.closePopup();
+    alarmHit.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+    card.closePopup();
+    expect(hits).toEqual(['alarm', 'alarm']);
   });
 });

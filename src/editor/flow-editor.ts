@@ -1996,18 +1996,21 @@ export class UniversalInverterFlowEditor extends LitElement {
     const unknownKeys = Object.keys(this._config).filter((k) => !KNOWN_TOP_LEVEL_KEYS.has(k));
 
     return html`
-      <div class="grid-2">
-        ${this.renderNumberField('adv_tau_ms', t('editor.flow_smooth_tau_ms', locale), ['advanced', 'flow_smooth_tau_ms'], norm.advanced.flow_smooth_tau_ms, { min: 0, max: 5000, step: 50, helpText: t('editor.help_flow_smooth_tau_ms', locale) })}
-        ${this.renderNumberField('adv_speed_curve', t('editor.flow_speed_curve', locale), ['advanced', 'flow_speed_curve'], norm.advanced.flow_speed_curve, { min: 0.2, max: 2.0, step: 0.02, helpText: t('editor.help_flow_speed_curve', locale) })}
-      </div>
-      ${this.renderCheckboxField('adv_debug_hit', t('editor.debug_hit', locale), ['advanced', 'debug_hit'], norm.advanced.debug_hit, t('editor.help_debug_hit', locale))}
-      ${unknownKeys.length > 0
+      <div class="section-stack">
+        <div class="grid-2">
+          ${this.renderNumberField('adv_tau_ms', t('editor.flow_smooth_tau_ms', locale), ['advanced', 'flow_smooth_tau_ms'], norm.advanced.flow_smooth_tau_ms, { min: 0, max: 5000, step: 50, helpText: t('editor.help_flow_smooth_tau_ms', locale) })}
+          ${this.renderNumberField('adv_speed_curve', t('editor.flow_speed_curve', locale), ['advanced', 'flow_speed_curve'], norm.advanced.flow_speed_curve, { min: 0.2, max: 2.0, step: 0.02, helpText: t('editor.help_flow_speed_curve', locale) })}
+        </div>
+        ${this.renderCheckboxField('adv_diagnostics', t('editor.show_advanced_diagnostics', locale), ['advanced', 'show_advanced_diagnostics'], norm.advanced.show_advanced_diagnostics, t('editor.help_show_advanced_diagnostics', locale))}
+        ${this.renderCheckboxField('adv_debug_hit', t('editor.debug_hit', locale), ['advanced', 'debug_hit'], norm.advanced.debug_hit, t('editor.help_debug_hit', locale))}
+        ${unknownKeys.length > 0
         ? html`
-            <div class="callout info" data-testid="unknown-keys-info">
-              ${t('editor.unknown_keys_preserved', locale)}: <code>${unknownKeys.join(', ')}</code>
-            </div>
-          `
+              <div class="callout info" data-testid="unknown-keys-info">
+                ${t('editor.unknown_keys_preserved', locale)}: <code>${unknownKeys.join(', ')}</code>
+              </div>
+            `
         : nothing}
+      </div>
     `;
   }
 

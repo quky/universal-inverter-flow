@@ -191,8 +191,11 @@ async function verifyR6InBrowser(browserName, executablePath, baseUrl, captureSc
     // 8. Refined Historical Fault Records popup screenshot + overflow/wrapping assertions
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${baseUrl}/preview/index.html?headless=1&scenario=r4_01_alarm_disagreement`, { waitUntil: 'networkidle' });
-    await page.evaluate(() => {
+    await page.evaluate(async () => {
       const card = document.querySelector('universal-inverter-flow');
+      const cfg = structuredClone(card.getValidationResult().normalized);
+      card.setConfig({ ...cfg, advanced: { ...cfg.advanced, show_advanced_diagnostics: true } });
+      await card.updateComplete;
       card.shadowRoot.querySelector('[data-hit-target="alarm"]').dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     await page.waitForTimeout(120);
